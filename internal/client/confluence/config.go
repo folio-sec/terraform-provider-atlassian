@@ -15,13 +15,14 @@ import (
 	"golang.org/x/oauth2/clientcredentials"
 )
 
-// AuthMode selects how the Confluence transport authenticates and, because
-// the two modes are served from different hosts, which base URL it uses.
+// AuthMode selects how the Confluence transport authenticates and which host
+// it sends requests to: the site itself for AuthBasic, the api.atlassian.com
+// gateway for every other mode.
 type AuthMode int
 
 const (
-	// AuthBasic authenticates as an Atlassian account with its email and API
-	// token against the site domain.
+	// AuthBasic authenticates as an Atlassian account with its email and an
+	// unscoped API token against the site domain.
 	AuthBasic AuthMode = iota + 1
 	// AuthServiceAccount authenticates as a service account with OAuth 2.0
 	// client credentials against the api.atlassian.com gateway.
@@ -84,8 +85,9 @@ type Config struct {
 	// authenticates against the site, this one belongs to a service account
 	// and only works through the gateway.
 	ServiceAccountAPIToken string
-	// CloudID is the site's cloud id. Optional for AuthServiceAccount: when
-	// empty it is discovered from SiteURL on first use.
+	// CloudID is the site's cloud id. Optional for the service account modes:
+	// when empty it is discovered from SiteURL on first use. The provider
+	// never sets it for AuthBasicScopedAPIToken, which always discovers it.
 	CloudID string
 
 	// HTTPClient is the underlying client for every request, including the

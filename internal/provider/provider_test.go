@@ -320,7 +320,7 @@ func TestProviderConfigureCombinations(t *testing.T) {
 		},
 		"scoped api token flag conflicts with a service account": {
 			values:    map[string]any{"site_url": site, "basic_auth": map[string]any{"scoped_api_token": true}, "service_account": map[string]any{"api_token": "t"}},
-			wantError: []string{"Conflicting Confluence credentials"},
+			wantError: []string{"Conflicting Confluence credentials", "basic_auth.scoped_api_token is true"},
 		},
 		"unknown scoped_api_token leaves provider data unset": {
 			values:     map[string]any{"site_url": site, "basic_auth": map[string]any{"email": "u@example.com", "api_token": "t", "scoped_api_token": unknown{}}},

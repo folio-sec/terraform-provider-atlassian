@@ -167,6 +167,16 @@ func (c *Client) resolvedCloudID(ctx context.Context) (string, error) {
 	return c.cloudID, nil
 }
 
+// cloudIDHint tells the operator how to recover from a failed discovery. Only
+// service_account can be given a cloud id directly; basic_auth with a scoped
+// API token always discovers it, so the remedy there is a correct site_url.
+func (c *Client) cloudIDHint() string {
+	if c.mode == AuthBasicScopedAPIToken {
+		return "check that site_url is the Confluence Cloud site the scoped API token belongs to"
+	}
+	return "set service_account.cloud_id explicitly"
+}
+
 // discoverCloudIDLocked reads the site's cloud id from _edge/tenant_info,
 // which needs no authentication. The caller holds mu.
 func (c *Client) discoverCloudIDLocked(ctx context.Context) error {
@@ -189,13 +199,13 @@ func (c *Client) discoverCloudIDLocked(ctx context.Context) error {
 		return fmt.Errorf("read cloud id discovery response: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("discover cloud id from %s: returned %s; set service_account.cloud_id explicitly", endpoint, http.StatusText(resp.StatusCode))
+		return fmt.Errorf("discover cloud id from %s: returned %s; %s", endpoint, http.StatusText(resp.StatusCode), c.cloudIDHint())
 	}
 	var payload struct {
 		CloudID string `json:"cloudId"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil || strings.TrimSpace(payload.CloudID) == "" {
-		return fmt.Errorf("discover cloud id from %s: response did not include cloudId; set service_account.cloud_id explicitly", endpoint)
+		return fmt.Errorf("discover cloud id from %s: response did not include cloudId; %s", endpoint, c.cloudIDHint())
 	}
 	c.cloudID = strings.TrimSpace(payload.CloudID)
 	return nil

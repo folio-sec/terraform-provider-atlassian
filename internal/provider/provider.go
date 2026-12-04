@@ -336,10 +336,14 @@ func (c resolvedCredentials) confluenceConfig() (*confluence.Config, diag.Diagno
 
 	switch {
 	case basicPresent && accountPresent:
+		scoped := ""
+		if c.scopedAPIToken {
+			scoped = " basic_auth.scoped_api_token is true in configuration, which on its own configures basic_auth."
+		}
 		diags.AddError(
 			"Conflicting Confluence credentials",
-			fmt.Sprintf("Both basic_auth and service_account are configured; remove one. basic_auth.email came from %s, basic_auth.api_token from %s, service_account.client_id from %s, service_account.client_secret from %s, service_account.api_token from %s.",
-				describeSource(c.email), describeSource(c.apiToken), describeSource(c.clientID), describeSource(c.clientSecret), describeSource(c.serviceAccountAPIToken)),
+			fmt.Sprintf("Both basic_auth and service_account are configured; remove one. basic_auth.email came from %s, basic_auth.api_token from %s, service_account.client_id from %s, service_account.client_secret from %s, service_account.api_token from %s.%s",
+				describeSource(c.email), describeSource(c.apiToken), describeSource(c.clientID), describeSource(c.clientSecret), describeSource(c.serviceAccountAPIToken), scoped),
 		)
 		return nil, diags
 	case basicPresent:
@@ -382,15 +386,14 @@ func (c resolvedCredentials) confluenceConfig() (*confluence.Config, diag.Diagno
 	}
 }
 
-// requirePair reports the missing half of a two-attribute credential, naming
-// the environment variable that would also satisfy it.
-
 // basicConfig applies the basic_auth rules. scoped_api_token selects the
 // gateway route; it does not change which credentials are required.
 func (c resolvedCredentials) basicConfig() (*confluence.Config, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	diags.Append(requirePair(attrBasicAuth, "email", c.email, envEmail, "api_token", c.apiToken, envAPIToken)...)
-	if !c.email.set() && !c.apiToken.set() {
+	// scoped_api_token alone makes basic_auth present (see confluenceConfig),
+	// and requirePair is silent when both halves are missing.
+	if c.scopedAPIToken && !c.email.set() && !c.apiToken.set() {
 		diags.AddError("Incomplete basic_auth credentials", "basic_auth.scoped_api_token is set but basic_auth.email and basic_auth.api_token are not. Set them in configuration or with "+envEmail+" and "+envAPIToken+".")
 	}
 	if !c.siteURL.set() {
@@ -411,6 +414,8 @@ func (c resolvedCredentials) basicConfig() (*confluence.Config, diag.Diagnostics
 	}, diags
 }
 
+// requirePair reports the missing half of a two-attribute credential, naming
+// the environment variable that would also satisfy it.
 func requirePair(block, firstName string, first resolvedValue, firstEnv, secondName string, second resolvedValue, secondEnv string) diag.Diagnostics {
 	var diags diag.Diagnostics
 	if first.set() && !second.set() {

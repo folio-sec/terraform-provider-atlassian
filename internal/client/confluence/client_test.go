@@ -207,6 +207,22 @@ func TestBasicAuthSendsHeaderToSitePath(t *testing.T) {
 	}
 }
 
+// TestScopedAPITokenDiscoveryFailureHint pins that a failed discovery under a
+// scoped token points at site_url, since that mode has no cloud_id setting.
+func TestScopedAPITokenDiscoveryFailureHint(t *testing.T) {
+	t.Parallel()
+	fake, server := newFakeAtlassian(t)
+	fake.tenantInfoFail = true
+	c, err := newClient(Config{Mode: AuthBasicScopedAPIToken, SiteURL: server.URL, Email: testEmail, APIToken: testToken}, testOptions(server))
+	if err != nil {
+		t.Fatalf("newClient() error = %v", err)
+	}
+	_, err = getSpaces(t, c, context.Background())
+	if err == nil || !strings.Contains(err.Error(), "check that site_url") || strings.Contains(err.Error(), "service_account.cloud_id") {
+		t.Fatalf("error = %v, want a site_url hint and no service_account.cloud_id hint", err)
+	}
+}
+
 // TestScopedAPITokenSendsBasicAuthThroughGateway pins the scoped user API token
 // mode: the same basic auth header as AuthBasic, but sent through the gateway
 // route with the cloud id discovered from the site, and no token exchange.
