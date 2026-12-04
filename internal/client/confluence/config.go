@@ -31,6 +31,14 @@ const (
 	// The token is static: there is no exchange, no expiry to track, and
 	// nothing to discard when the server rejects it.
 	AuthServiceAccountAPIToken
+	// AuthBasicScopedAPIToken authenticates as an Atlassian account with its
+	// email and a scoped API token. The credential is sent as HTTP basic auth
+	// like AuthBasic, but Atlassian accepts scoped API tokens only through the
+	// api.atlassian.com gateway, not on the site domain
+	// (https://support.atlassian.com/confluence/kb/scoped-api-tokens-in-confluence-cloud/),
+	// so requests are routed like a service account's and the cloud id is
+	// discovered from the site.
+	AuthBasicScopedAPIToken
 )
 
 func (m AuthMode) String() string {
@@ -41,6 +49,8 @@ func (m AuthMode) String() string {
 		return "service_account"
 	case AuthServiceAccountAPIToken:
 		return "service_account_api_token"
+	case AuthBasicScopedAPIToken:
+		return "basic_auth_scoped_api_token"
 	default:
 		return fmt.Sprintf("AuthMode(%d)", int(m))
 	}
@@ -53,14 +63,15 @@ func (m AuthMode) String() string {
 // configuration that is internally inconsistent.
 type Config struct {
 	// SiteURL is the Confluence Cloud site, for example
-	// https://example.atlassian.net. Required for AuthBasic. For
+	// https://example.atlassian.net. Required for AuthBasic and
+	// AuthBasicScopedAPIToken; the latter uses it only to discover CloudID. For
 	// AuthServiceAccount it is used only to discover CloudID when that is
 	// empty.
 	SiteURL string
 
 	Mode AuthMode
 
-	// AuthBasic credentials.
+	// AuthBasic and AuthBasicScopedAPIToken credentials.
 	Email    string
 	APIToken string
 
@@ -169,7 +180,7 @@ func newClient(config Config, opts options) (*Client, error) {
 	}
 
 	switch config.Mode {
-	case AuthBasic:
+	case AuthBasic, AuthBasicScopedAPIToken:
 		if c.email == "" || c.apiToken == "" {
 			return nil, fmt.Errorf("basic_auth requires both email and api_token")
 		}
@@ -197,7 +208,7 @@ func newClient(config Config, opts options) (*Client, error) {
 	c.httpClient = newRetryClient(opts, config.HTTPClient, c.checkRetry)
 	c.helperClient = newRetryClient(opts, config.HTTPClient, retryablehttp.DefaultRetryPolicy)
 	switch c.mode {
-	case AuthBasic:
+	case AuthBasic, AuthBasicScopedAPIToken:
 		c.auth = &basicAuthenticator{email: c.email, apiToken: c.apiToken}
 	case AuthServiceAccountAPIToken:
 		c.auth = &bearerAuthenticator{token: c.serviceAccountAPIToken}
@@ -278,8 +289,8 @@ func ParseSiteURL(raw string) (*url.URL, error) {
 }
 
 // Prefix is the part of a Confluence URL that precedes "/wiki". It is the
-// site itself under basic auth and the api.atlassian.com gateway route under
-// a service account token.
+// site itself under basic auth with an unscoped API token, and the
+// api.atlassian.com gateway route under every other mode.
 func Prefix(mode AuthMode, site *url.URL, cloudID string) (*url.URL, error) {
 	switch mode {
 	case AuthBasic:
@@ -289,9 +300,9 @@ func Prefix(mode AuthMode, site *url.URL, cloudID string) (*url.URL, error) {
 		copied := *site
 		copied.Path = ""
 		return &copied, nil
-	case AuthServiceAccount, AuthServiceAccountAPIToken:
+	case AuthServiceAccount, AuthServiceAccountAPIToken, AuthBasicScopedAPIToken:
 		if cloudID == "" {
-			return nil, fmt.Errorf("service_account prefix requires a cloud id")
+			return nil, fmt.Errorf("%s prefix requires a cloud id", mode)
 		}
 		prefix, err := url.Parse(gatewayHost + "/ex/confluence/" + url.PathEscape(cloudID))
 		if err != nil {

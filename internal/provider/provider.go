@@ -70,8 +70,9 @@ type providerModel struct {
 }
 
 type basicAuthModel struct {
-	Email    types.String `tfsdk:"email"`
-	APIToken types.String `tfsdk:"api_token"`
+	Email          types.String `tfsdk:"email"`
+	APIToken       types.String `tfsdk:"api_token"`
+	ScopedAPIToken types.Bool   `tfsdk:"scoped_api_token"`
 }
 
 type serviceAccountModel struct {
@@ -94,7 +95,7 @@ func (p *AtlassianProvider) Metadata(_ context.Context, _ provider.MetadataReque
 
 func (p *AtlassianProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manage Atlassian Cloud resources. Cloud Admin API types authenticate with an organization API key; Confluence types authenticate as a site user with an API token, or as a service account with either OAuth 2.0 client credentials or an API token issued to that service account. Configure only the families you use.",
+		Description: "Manage Atlassian Cloud resources. Cloud Admin API types authenticate with an organization API key; Confluence types authenticate as a site user with an API token (unscoped, or scoped through the api.atlassian.com gateway), or as a service account with either OAuth 2.0 client credentials or an API token issued to that service account. Configure only the families you use.",
 		Attributes: map[string]schema.Attribute{
 			"admin_api_key": schema.StringAttribute{
 				Description: "Atlassian organization API key used for Cloud Admin APIs. May also be set with " + envAdminAPIKey + ". Leave unset when only Confluence types are used.",
@@ -106,7 +107,7 @@ func (p *AtlassianProvider) Schema(_ context.Context, _ provider.SchemaRequest, 
 				Optional:    true,
 			},
 			attrBasicAuth: schema.SingleNestedAttribute{
-				Description: "Authenticate to Confluence as an Atlassian account using HTTP basic auth with an API token. Exactly one of basic_auth and service_account may be configured.",
+				Description: "Authenticate to Confluence as an Atlassian account using HTTP basic auth with an API token. Requests are sent to site_url, or through the api.atlassian.com gateway when scoped_api_token is true. Exactly one of basic_auth and service_account may be configured.",
 				Optional:    true,
 				Attributes: map[string]schema.Attribute{
 					"email": schema.StringAttribute{
@@ -117,6 +118,14 @@ func (p *AtlassianProvider) Schema(_ context.Context, _ provider.SchemaRequest, 
 						Description: "API token created for the account at id.atlassian.com. May also be set with " + envAPIToken + ".",
 						Optional:    true,
 						Sensitive:   true,
+					},
+					// A flag rather than detection: an unscoped and a scoped
+					// token look alike, and Atlassian serves them on different
+					// hosts, so the provider cannot pick the host by inspecting
+					// the token.
+					"scoped_api_token": schema.BoolAttribute{
+						Description: "Set to true when api_token is a scoped API token. Atlassian accepts scoped API tokens only through the api.atlassian.com gateway, so requests are sent there instead of to site_url, and the site's cloud ID is discovered from site_url. The token must carry the OAuth scopes listed for each data source and resource. Defaults to false.",
+						Optional:    true,
 					},
 				},
 			},
@@ -207,7 +216,7 @@ func (p *AtlassianProvider) Configure(ctx context.Context, req provider.Configur
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if basic.Email.IsUnknown() || basic.APIToken.IsUnknown() || account.ClientID.IsUnknown() || account.ClientSecret.IsUnknown() || account.APIToken.IsUnknown() || account.CloudID.IsUnknown() {
+	if basic.Email.IsUnknown() || basic.APIToken.IsUnknown() || basic.ScopedAPIToken.IsUnknown() || account.ClientID.IsUnknown() || account.ClientSecret.IsUnknown() || account.APIToken.IsUnknown() || account.CloudID.IsUnknown() {
 		return
 	}
 
@@ -220,6 +229,7 @@ func (p *AtlassianProvider) Configure(ctx context.Context, req provider.Configur
 		clientSecret:           resolve(account.ClientSecret, envClientSecret),
 		serviceAccountAPIToken: resolve(account.APIToken, envServiceAccountAPIToken),
 		cloudID:                resolve(account.CloudID, envCloudID),
+		scopedAPIToken:         basic.ScopedAPIToken.ValueBool(),
 	}
 
 	confluenceConfig, diags := credentials.confluenceConfig()
@@ -307,6 +317,9 @@ type resolvedCredentials struct {
 	// basic_auth's apiToken above.
 	serviceAccountAPIToken resolvedValue
 	cloudID                resolvedValue
+	// scopedAPIToken is basic_auth.scoped_api_token. It has no environment
+	// variable: it describes the token rather than supplying a credential.
+	scopedAPIToken bool
 }
 
 // confluenceConfig applies the presence and combination rules and returns the
@@ -314,7 +327,10 @@ type resolvedCredentials struct {
 // A stray cloud id alone does not count as a service account configuration.
 func (c resolvedCredentials) confluenceConfig() (*confluence.Config, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	basicPresent := c.email.set() || c.apiToken.set()
+	// scoped_api_token = true counts as configuring basic_auth, so a missing
+	// email or token is reported instead of silently leaving Confluence
+	// unconfigured.
+	basicPresent := c.email.set() || c.apiToken.set() || c.scopedAPIToken
 	clientCredentialsPresent := c.clientID.set() || c.clientSecret.set()
 	accountPresent := clientCredentialsPresent || c.serviceAccountAPIToken.set()
 
@@ -327,19 +343,7 @@ func (c resolvedCredentials) confluenceConfig() (*confluence.Config, diag.Diagno
 		)
 		return nil, diags
 	case basicPresent:
-		diags.Append(requirePair(attrBasicAuth, "email", c.email, envEmail, "api_token", c.apiToken, envAPIToken)...)
-		if !c.siteURL.set() {
-			diags.AddError("Missing site_url", "basic_auth requires site_url (or "+envSiteURL+") so requests can be sent to the Confluence site.")
-		}
-		if diags.HasError() {
-			return nil, diags
-		}
-		return &confluence.Config{
-			Mode:     confluence.AuthBasic,
-			SiteURL:  c.siteURL.value,
-			Email:    c.email.value,
-			APIToken: c.apiToken.value,
-		}, diags
+		return c.basicConfig()
 	case accountPresent:
 		if c.serviceAccountAPIToken.set() && clientCredentialsPresent {
 			diags.AddError(
@@ -380,6 +384,33 @@ func (c resolvedCredentials) confluenceConfig() (*confluence.Config, diag.Diagno
 
 // requirePair reports the missing half of a two-attribute credential, naming
 // the environment variable that would also satisfy it.
+
+// basicConfig applies the basic_auth rules. scoped_api_token selects the
+// gateway route; it does not change which credentials are required.
+func (c resolvedCredentials) basicConfig() (*confluence.Config, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	diags.Append(requirePair(attrBasicAuth, "email", c.email, envEmail, "api_token", c.apiToken, envAPIToken)...)
+	if !c.email.set() && !c.apiToken.set() {
+		diags.AddError("Incomplete basic_auth credentials", "basic_auth.scoped_api_token is set but basic_auth.email and basic_auth.api_token are not. Set them in configuration or with "+envEmail+" and "+envAPIToken+".")
+	}
+	if !c.siteURL.set() {
+		diags.AddError("Missing site_url", "basic_auth requires site_url (or "+envSiteURL+"): requests are sent to that site, or with scoped_api_token its cloud ID is discovered from it.")
+	}
+	if diags.HasError() {
+		return nil, diags
+	}
+	mode := confluence.AuthBasic
+	if c.scopedAPIToken {
+		mode = confluence.AuthBasicScopedAPIToken
+	}
+	return &confluence.Config{
+		Mode:     mode,
+		SiteURL:  c.siteURL.value,
+		Email:    c.email.value,
+		APIToken: c.apiToken.value,
+	}, diags
+}
+
 func requirePair(block, firstName string, first resolvedValue, firstEnv, secondName string, second resolvedValue, secondEnv string) diag.Diagnostics {
 	var diags diag.Diagnostics
 	if first.set() && !second.set() {

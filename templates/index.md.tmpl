@@ -127,6 +127,27 @@ provider "atlassian" {
 }
 ```
 
+**Atlassian account with a scoped API token.** Atlassian accepts scoped API
+tokens only through the `api.atlassian.com` gateway, not on the site itself.
+Set `scoped_api_token = true` to send the same basic auth credential there. The
+site's cloud ID is discovered from `site_url`. Authorization still follows the
+user's own permissions, and the token must also carry the scopes each data
+source and resource page lists. This is the way to manage types that
+Confluence does not let service accounts manage, such as
+`atlassian_confluence_space_role`, without an unscoped token.
+
+```hcl
+provider "atlassian" {
+  site_url = "https://example.atlassian.net"
+
+  basic_auth = {
+    email            = var.email
+    api_token        = var.scoped_api_token
+    scoped_api_token = true
+  }
+}
+```
+
 Every credential attribute falls back to an environment variable, so a block
 may be omitted entirely when its variables are set. Because the variable
 names are shared with other Atlassian tooling, a configuration error about

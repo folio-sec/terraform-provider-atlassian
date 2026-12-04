@@ -207,6 +207,39 @@ func TestBasicAuthSendsHeaderToSitePath(t *testing.T) {
 	}
 }
 
+// TestScopedAPITokenSendsBasicAuthThroughGateway pins the scoped user API token
+// mode: the same basic auth header as AuthBasic, but sent through the gateway
+// route with the cloud id discovered from the site, and no token exchange.
+func TestScopedAPITokenSendsBasicAuthThroughGateway(t *testing.T) {
+	t.Parallel()
+	fake, server := newFakeAtlassian(t)
+	c, err := newClient(Config{Mode: AuthBasicScopedAPIToken, SiteURL: server.URL, Email: testEmail, APIToken: testToken}, testOptions(server))
+	if err != nil {
+		t.Fatalf("newClient() error = %v", err)
+	}
+
+	if _, err := getSpaces(t, c, context.Background()); err != nil {
+		t.Fatalf("GetSpaces error = %v", err)
+	}
+	reqs := fake.apiRequests()
+	if len(reqs) != 1 {
+		t.Fatalf("api requests = %d, want 1", len(reqs))
+	}
+	if want := "/ex/confluence/" + testCloudID + "/wiki/api/v2/spaces"; reqs[0].path != want {
+		t.Errorf("path = %q, want %q", reqs[0].path, want)
+	}
+	want := "Basic " + base64.StdEncoding.EncodeToString([]byte(testEmail+":"+testToken))
+	if reqs[0].authorization != want {
+		t.Errorf("Authorization = %q, want %q", reqs[0].authorization, want)
+	}
+	if got := fake.tenantInfoCalls.Load(); got != 1 {
+		t.Errorf("tenant_info calls = %d, want 1", got)
+	}
+	if fake.tokenExchanges.Load() != 0 {
+		t.Error("a scoped API token must not be exchanged for an OAuth token")
+	}
+}
+
 func TestServiceAccountUsesGatewayPathsAndCachesToken(t *testing.T) {
 	t.Parallel()
 	fake, server := newFakeAtlassian(t)

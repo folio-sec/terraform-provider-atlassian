@@ -127,6 +127,27 @@ provider "atlassian" {
 }
 ```
 
+**Atlassian account with a scoped API token.** Atlassian accepts scoped API
+tokens only through the `api.atlassian.com` gateway, not on the site itself.
+Set `scoped_api_token = true` to send the same basic auth credential there. The
+site's cloud ID is discovered from `site_url`. Authorization still follows the
+user's own permissions, and the token must also carry the scopes each data
+source and resource page lists. This is the way to manage types that
+Confluence does not let service accounts manage, such as
+`atlassian_confluence_space_role`, without an unscoped token.
+
+```hcl
+provider "atlassian" {
+  site_url = "https://example.atlassian.net"
+
+  basic_auth = {
+    email            = var.email
+    api_token        = var.scoped_api_token
+    scoped_api_token = true
+  }
+}
+```
+
 Every credential attribute falls back to an environment variable, so a block
 may be omitted entirely when its variables are set. Because the variable
 names are shared with other Atlassian tooling, a configuration error about
@@ -138,7 +159,7 @@ conflicting credentials states where each value came from.
 ### Optional
 
 - `admin_api_key` (String, Sensitive) Atlassian organization API key used for Cloud Admin APIs. May also be set with ATLASSIAN_ADMIN_API_KEY. Leave unset when only Confluence types are used.
-- `basic_auth` (Attributes) Authenticate to Confluence as an Atlassian account using HTTP basic auth with an API token. Exactly one of basic_auth and service_account may be configured. (see [below for nested schema](#nestedatt--basic_auth))
+- `basic_auth` (Attributes) Authenticate to Confluence as an Atlassian account using HTTP basic auth with an API token. Requests are sent to site_url, or through the api.atlassian.com gateway when scoped_api_token is true. Exactly one of basic_auth and service_account may be configured. (see [below for nested schema](#nestedatt--basic_auth))
 - `service_account` (Attributes) Authenticate to Confluence as a service account, either with OAuth 2.0 client credentials or with an API token issued to the service account. Requests are sent through the api.atlassian.com gateway, so the site is identified by cloud_id. Configure exactly one of the two credentials, and exactly one of basic_auth and service_account. (see [below for nested schema](#nestedatt--service_account))
 - `site_url` (String) Confluence Cloud site URL, for example https://example.atlassian.net. A bare host is accepted. Must not carry a path, query, or fragment. Required with basic_auth; with service_account it is only needed when cloud_id is omitted, to discover it. May also be set with ATLASSIAN_SITE_URL.
 
@@ -149,6 +170,7 @@ Optional:
 
 - `api_token` (String, Sensitive) API token created for the account at id.atlassian.com. May also be set with ATLASSIAN_API_TOKEN.
 - `email` (String) Email of the Atlassian account. May also be set with ATLASSIAN_EMAIL.
+- `scoped_api_token` (Boolean) Set to true when api_token is a scoped API token. Atlassian accepts scoped API tokens only through the api.atlassian.com gateway, so requests are sent there instead of to site_url, and the site's cloud ID is discovered from site_url. The token must carry the OAuth scopes listed for each data source and resource. Defaults to false.
 
 
 <a id="nestedatt--service_account"></a>

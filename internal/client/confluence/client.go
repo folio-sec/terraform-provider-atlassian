@@ -140,10 +140,11 @@ func (c *Client) Prefix(ctx context.Context) (*url.URL, error) {
 }
 
 // usesGateway reports whether requests go through api.atlassian.com rather
-// than the site itself, which both service account credentials do and basic
-// auth does not. It decides the base URL and whether a cloud id is needed.
+// than the site itself, which both service account credentials and a scoped
+// user API token do and basic auth with an unscoped token does not. It decides
+// the base URL and whether a cloud id is needed.
 func (c *Client) usesGateway() bool {
-	return c.mode == AuthServiceAccount || c.mode == AuthServiceAccountAPIToken
+	return c.mode == AuthServiceAccount || c.mode == AuthServiceAccountAPIToken || c.mode == AuthBasicScopedAPIToken
 }
 
 // resolvedCloudID returns the cloud id, discovering it on first use. Every
