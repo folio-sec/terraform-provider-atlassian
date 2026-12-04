@@ -236,7 +236,9 @@ func (r *roleAssignmentsResource) saveState(ctx context.Context, plan roleAssign
 // It reports the set to record in state, whether any request may have changed
 // the space, and the error. When the read after the requests fails, the set
 // read before them is reported, so the remaining difference shows as drift
-// instead of an unconfirmed outcome being recorded.
+// instead of an unconfirmed outcome being recorded. The reported set is nil
+// only when there is no read to record; a read that returned no assignments is
+// reported as an empty, non-nil set.
 func (r *roleAssignmentsResource) reconcile(ctx context.Context, spaceID string, desired map[Principal]string) ([]SpaceRoleAssignment, bool, error) {
 	current, err := r.client.GetSpaceRoleAssignments(ctx, spaceID, nil)
 	if err != nil {
@@ -251,7 +253,7 @@ func (r *roleAssignmentsResource) reconcile(ctx context.Context, spaceID string,
 		return nil, false, err
 	}
 	if len(changes) == 0 && len(removals) == 0 {
-		return current, false, nil
+		return observation(current), false, nil
 	}
 
 	outcome := r.sendAssignmentChanges(ctx, spaceID, desired, changes, removals)
@@ -264,17 +266,27 @@ func (r *roleAssignmentsResource) reconcile(ctx context.Context, spaceID string,
 		observedRoles, readErr = assignmentMap(observed)
 	}
 	if readErr != nil {
-		return current, true, errors.Join(append(outcome.errors(), fmt.Errorf("verify role assignments: %w", readErr))...)
+		return observation(current), true, errors.Join(append(outcome.errors(), fmt.Errorf("verify role assignments: %w", readErr))...)
 	}
 	diff := describeAssignmentDiff(desired, observedRoles)
 	if diff == "" && outcome.refusal == nil {
-		return observed, true, nil
+		return observation(observed), true, nil
 	}
 	errs := outcome.errors()
 	if diff != "" {
 		errs = append(errs, fmt.Errorf("the space does not hold the requested assignments: %s", diff))
 	}
-	return observed, true, errors.Join(errs...)
+	return observation(observed), true, errors.Join(errs...)
+}
+
+// observation marks rows as the result of a successful read. The paginated
+// read returns nil for zero rows, which apply would otherwise take for a read
+// that did not happen.
+func observation(rows []SpaceRoleAssignment) []SpaceRoleAssignment {
+	if rows == nil {
+		return []SpaceRoleAssignment{}
+	}
+	return rows
 }
 
 // planAssignmentChanges lists, in request order, the principals that gain a

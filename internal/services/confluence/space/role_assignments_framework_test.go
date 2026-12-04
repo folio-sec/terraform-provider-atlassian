@@ -56,6 +56,13 @@ func TestRoleAssignmentsApplyStateWriting(t *testing.T) {
 			fake:      &fakeRoleAssignmentsService{current: map[Principal]string{ownerPrincipal: "editor"}},
 			wantState: true, wantLen: 1,
 		},
+		"an empty read-back is written, not the plan": {
+			fake: &fakeRoleAssignmentsService{
+				current: map[Principal]string{},
+				ignored: map[Principal]bool{ownerPrincipal: true},
+			},
+			wantState: true, wantErr: true, wantLen: 0,
+		},
 		"partial failure writes the observed set": {
 			fake: &fakeRoleAssignmentsService{
 				current: map[Principal]string{ownerPrincipal: "admin", otherPrincipal: "admin"},
