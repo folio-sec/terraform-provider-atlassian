@@ -61,6 +61,13 @@ func TestNew(t *testing.T) {
 			config:  Config{Mode: AuthBasic, Email: "a@example.com", APIToken: "tok"},
 			wantErr: "requires site_url",
 		},
+		"basic auth with a scoped api token": {
+			config: Config{Mode: AuthBasicScopedAPIToken, SiteURL: "https://example.atlassian.net", Email: "a@example.com", APIToken: "tok"},
+		},
+		"scoped api token without site": {
+			config:  Config{Mode: AuthBasicScopedAPIToken, Email: "a@example.com", APIToken: "tok"},
+			wantErr: "requires site_url",
+		},
 		"basic auth without token": {
 			config:  Config{Mode: AuthBasic, SiteURL: "https://example.atlassian.net", Email: "a@example.com"},
 			wantErr: "both email and api_token",
@@ -143,6 +150,11 @@ func TestBaseURLs(t *testing.T) {
 			wantV1: "https://api.atlassian.com/ex/confluence/" + cloudID + "/wiki/rest/api/longtask/1",
 			wantV2: "https://api.atlassian.com/ex/confluence/" + cloudID + "/wiki/api/v2/spaces",
 		},
+		"basic auth with a scoped api token": {
+			mode:   AuthBasicScopedAPIToken,
+			wantV1: "https://api.atlassian.com/ex/confluence/" + cloudID + "/wiki/rest/api/longtask/1",
+			wantV2: "https://api.atlassian.com/ex/confluence/" + cloudID + "/wiki/api/v2/spaces",
+		},
 		"service account api token": {
 			mode:   AuthServiceAccountAPIToken,
 			wantV1: "https://api.atlassian.com/ex/confluence/" + cloudID + "/wiki/rest/api/longtask/1",
@@ -183,6 +195,9 @@ func TestPrefixErrors(t *testing.T) {
 	}
 	if _, err := Prefix(AuthServiceAccountAPIToken, nil, ""); err == nil {
 		t.Error("Prefix(AuthServiceAccountAPIToken, no cloud id) returned no error")
+	}
+	if _, err := Prefix(AuthBasicScopedAPIToken, nil, ""); err == nil {
+		t.Error("Prefix(AuthBasicScopedAPIToken, no cloud id) returned no error")
 	}
 	if _, err := Prefix(AuthMode(0), nil, ""); err == nil {
 		t.Error("Prefix(unknown mode) returned no error")

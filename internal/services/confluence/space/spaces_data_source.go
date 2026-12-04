@@ -69,7 +69,6 @@ func (d *spacesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 			"the API returns archived spaces alongside current ones. " +
 			"Ordering is not exposed, so the result is a set at every cardinality, including zero or one match.\n\n" +
 			"## Required OAuth scopes\n\n" +
-			"When the provider authenticates as a service account, its credential must carry:\n\n" +
 			"- `read:space:confluence`\n",
 		Attributes: map[string]schema.Attribute{
 			"ids":              filterSet("Space IDs to match."),

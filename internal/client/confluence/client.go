@@ -117,9 +117,9 @@ func (c *Client) EditRequest(ctx context.Context, req *http.Request) error {
 	return nil
 }
 
-// Prefix resolves the part of every URL that precedes "/wiki". Under a
-// service account it may need one unauthenticated request to discover the
-// cloud id; the result is cached, a failure is not.
+// Prefix resolves the part of every URL that precedes "/wiki". In every
+// gateway mode it may need one unauthenticated request to discover the cloud
+// id; the result is cached, a failure is not.
 func (c *Client) Prefix(ctx context.Context) (*url.URL, error) {
 	cloudID, err := c.resolvedCloudID(ctx)
 	if err != nil {
@@ -140,10 +140,11 @@ func (c *Client) Prefix(ctx context.Context) (*url.URL, error) {
 }
 
 // usesGateway reports whether requests go through api.atlassian.com rather
-// than the site itself, which both service account credentials do and basic
-// auth does not. It decides the base URL and whether a cloud id is needed.
+// than the site itself, which both service account credentials and a scoped
+// user API token do and basic auth with an unscoped token does not. It decides
+// the base URL and whether a cloud id is needed.
 func (c *Client) usesGateway() bool {
-	return c.mode == AuthServiceAccount || c.mode == AuthServiceAccountAPIToken
+	return c.mode == AuthServiceAccount || c.mode == AuthServiceAccountAPIToken || c.mode == AuthBasicScopedAPIToken
 }
 
 // resolvedCloudID returns the cloud id, discovering it on first use. Every
@@ -164,6 +165,16 @@ func (c *Client) resolvedCloudID(ctx context.Context) (string, error) {
 		}
 	}
 	return c.cloudID, nil
+}
+
+// cloudIDHint tells the operator how to recover from a failed discovery. Only
+// service_account can be given a cloud id directly; basic_auth with a scoped
+// API token always discovers it, so the remedy there is a correct site_url.
+func (c *Client) cloudIDHint() string {
+	if c.mode == AuthBasicScopedAPIToken {
+		return "check that site_url is the Confluence Cloud site the scoped API token belongs to"
+	}
+	return "set service_account.cloud_id explicitly"
 }
 
 // discoverCloudIDLocked reads the site's cloud id from _edge/tenant_info,
@@ -188,13 +199,13 @@ func (c *Client) discoverCloudIDLocked(ctx context.Context) error {
 		return fmt.Errorf("read cloud id discovery response: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("discover cloud id from %s: returned %s; set service_account.cloud_id explicitly", endpoint, http.StatusText(resp.StatusCode))
+		return fmt.Errorf("discover cloud id from %s: returned %s; %s", endpoint, http.StatusText(resp.StatusCode), c.cloudIDHint())
 	}
 	var payload struct {
 		CloudID string `json:"cloudId"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil || strings.TrimSpace(payload.CloudID) == "" {
-		return fmt.Errorf("discover cloud id from %s: response did not include cloudId; set service_account.cloud_id explicitly", endpoint)
+		return fmt.Errorf("discover cloud id from %s: response did not include cloudId; %s", endpoint, c.cloudIDHint())
 	}
 	c.cloudID = strings.TrimSpace(payload.CloudID)
 	return nil

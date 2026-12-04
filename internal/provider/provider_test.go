@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -57,6 +58,9 @@ func TestProviderSchema(t *testing.T) {
 	if basic.Attributes["email"].IsSensitive() {
 		t.Error("basic_auth.email must not be sensitive")
 	}
+	if _, ok := basic.Attributes["scoped_api_token"].(schema.BoolAttribute); !ok {
+		t.Errorf("basic_auth.scoped_api_token is %T, want BoolAttribute", basic.Attributes["scoped_api_token"])
+	}
 
 	account, ok := resp.Schema.Attributes["service_account"].(schema.SingleNestedAttribute)
 	if !ok {
@@ -106,7 +110,7 @@ func toValue(t *testing.T, attributeType tftypes.Type, value any) tftypes.Value 
 	switch v := value.(type) {
 	case unknown:
 		return tftypes.NewValue(attributeType, tftypes.UnknownValue)
-	case string:
+	case string, bool:
 		return tftypes.NewValue(attributeType, v)
 	case map[string]any:
 		nested, ok := attributeType.(tftypes.Object)
@@ -178,6 +182,19 @@ func TestProviderValidateConfigShapes(t *testing.T) {
 			values: map[string]any{
 				"service_account": map[string]any{"client_id": "id", "client_secret": "secret", "cloud_id": "a7c408f1-ec5f-410e-8f27-62dbefebe6b6"},
 			},
+		},
+		"valid basic auth with a scoped api token": {
+			values: map[string]any{
+				"site_url":   "https://example.atlassian.net",
+				"basic_auth": map[string]any{"email": "user@example.com", "api_token": "tok", "scoped_api_token": true},
+			},
+		},
+		"scoped api token flag alone passes shape validation": {
+			values: map[string]any{"basic_auth": map[string]any{"scoped_api_token": true}},
+		},
+		"scoped api token still validates the email": {
+			values:    map[string]any{"basic_auth": map[string]any{"email": "5b31ef1e7b8c14625a47e880", "api_token": "tok", "scoped_api_token": true}},
+			wantError: "Invalid email",
 		},
 		"bare host is accepted": {
 			values: map[string]any{"site_url": "example.atlassian.net"},
@@ -273,6 +290,7 @@ func TestProviderConfigureCombinations(t *testing.T) {
 		env            map[string]string
 		wantAdmin      bool
 		wantConfluence bool
+		wantMode       confluence.AuthMode
 		wantNoData     bool
 		wantError      []string
 	}{
@@ -287,10 +305,44 @@ func TestProviderConfigureCombinations(t *testing.T) {
 		"basic auth from configuration": {
 			values:         map[string]any{"site_url": site, "basic_auth": map[string]any{"email": "u@example.com", "api_token": "t"}},
 			wantConfluence: true,
+			wantMode:       confluence.AuthBasic,
+		},
+		"basic auth with scoped_api_token false stays on the site": {
+			values:         map[string]any{"site_url": site, "basic_auth": map[string]any{"email": "u@example.com", "api_token": "t", "scoped_api_token": false}},
+			wantConfluence: true,
+			wantMode:       confluence.AuthBasic,
+		},
+		"basic auth with a scoped api token": {
+			values:         map[string]any{"site_url": site, "basic_auth": map[string]any{"email": "u@example.com", "api_token": "t", "scoped_api_token": true}},
+			wantConfluence: true,
+			wantMode:       confluence.AuthBasicScopedAPIToken,
+		},
+		"scoped api token with credentials from the environment": {
+			values:         map[string]any{"basic_auth": map[string]any{"scoped_api_token": true}},
+			env:            map[string]string{envSiteURL: site, envEmail: "u@example.com", envAPIToken: "t"},
+			wantConfluence: true,
+			wantMode:       confluence.AuthBasicScopedAPIToken,
+		},
+		"scoped api token flag without credentials reports them missing": {
+			values:    map[string]any{"site_url": site, "basic_auth": map[string]any{"scoped_api_token": true}},
+			wantError: []string{"basic_auth.email and basic_auth.api_token are not", envEmail, envAPIToken},
+		},
+		"scoped api token without site": {
+			values:    map[string]any{"basic_auth": map[string]any{"email": "u@example.com", "api_token": "t", "scoped_api_token": true}},
+			wantError: []string{"Missing site_url"},
+		},
+		"scoped api token flag conflicts with a service account": {
+			values:    map[string]any{"site_url": site, "basic_auth": map[string]any{"scoped_api_token": true}, "service_account": map[string]any{"api_token": "t"}},
+			wantError: []string{"Conflicting Confluence credentials", "basic_auth.scoped_api_token is true"},
+		},
+		"unknown scoped_api_token leaves provider data unset": {
+			values:     map[string]any{"site_url": site, "basic_auth": map[string]any{"email": "u@example.com", "api_token": "t", "scoped_api_token": unknown{}}},
+			wantNoData: true,
 		},
 		"basic auth entirely from environment, no block written": {
 			env:            map[string]string{envSiteURL: site, envEmail: "u@example.com", envAPIToken: "t"},
 			wantConfluence: true,
+			wantMode:       confluence.AuthBasic,
 		},
 		"basic auth mixing configuration and environment": {
 			values:         map[string]any{"basic_auth": map[string]any{"email": "u@example.com"}},
@@ -409,6 +461,9 @@ func TestProviderConfigureCombinations(t *testing.T) {
 			}
 			if got := c.Confluence != nil; got != tt.wantConfluence {
 				t.Errorf("Confluence family configured = %v, want %v", got, tt.wantConfluence)
+			}
+			if tt.wantMode != 0 && c.Confluence != nil && c.Confluence.Mode() != tt.wantMode {
+				t.Errorf("Confluence mode = %v, want %v", c.Confluence.Mode(), tt.wantMode)
 			}
 		})
 	}

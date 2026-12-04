@@ -203,9 +203,9 @@ func (s *Service) GetSpaces(ctx context.Context, filters GetSpacesFilters) ([]Sp
 
 // cursorFromNextLink extracts the cursor query parameter from _links.next
 // instead of joining or following it as a URL. _links.next is site-relative
-// and _links.base names the site even under the gateway that mode B uses, so
-// joining them would either send a gateway bearer token to the site or drop
-// the cloud id from the request path. See plans/confluence-space.md, "Never
+// and _links.base names the site even under the gateway modes, so joining
+// them would either send a gateway credential to the site or drop the cloud
+// id from the request path. See plans/confluence-space.md, "Never
 // trust a server-supplied URL".
 func cursorFromNextLink(next string) (string, error) {
 	parsed, err := url.Parse(next)

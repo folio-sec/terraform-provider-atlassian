@@ -207,6 +207,55 @@ func TestBasicAuthSendsHeaderToSitePath(t *testing.T) {
 	}
 }
 
+// TestScopedAPITokenDiscoveryFailureHint pins that a failed discovery under a
+// scoped token points at site_url, since that mode has no cloud_id setting.
+func TestScopedAPITokenDiscoveryFailureHint(t *testing.T) {
+	t.Parallel()
+	fake, server := newFakeAtlassian(t)
+	fake.tenantInfoFail = true
+	c, err := newClient(Config{Mode: AuthBasicScopedAPIToken, SiteURL: server.URL, Email: testEmail, APIToken: testToken}, testOptions(server))
+	if err != nil {
+		t.Fatalf("newClient() error = %v", err)
+	}
+	_, err = getSpaces(t, c, context.Background())
+	if err == nil || !strings.Contains(err.Error(), "check that site_url") || strings.Contains(err.Error(), "service_account.cloud_id") {
+		t.Fatalf("error = %v, want a site_url hint and no service_account.cloud_id hint", err)
+	}
+}
+
+// TestScopedAPITokenSendsBasicAuthThroughGateway pins the scoped user API token
+// mode: the same basic auth header as AuthBasic, but sent through the gateway
+// route with the cloud id discovered from the site, and no token exchange.
+func TestScopedAPITokenSendsBasicAuthThroughGateway(t *testing.T) {
+	t.Parallel()
+	fake, server := newFakeAtlassian(t)
+	c, err := newClient(Config{Mode: AuthBasicScopedAPIToken, SiteURL: server.URL, Email: testEmail, APIToken: testToken}, testOptions(server))
+	if err != nil {
+		t.Fatalf("newClient() error = %v", err)
+	}
+
+	if _, err := getSpaces(t, c, context.Background()); err != nil {
+		t.Fatalf("GetSpaces error = %v", err)
+	}
+	reqs := fake.apiRequests()
+	if len(reqs) != 1 {
+		t.Fatalf("api requests = %d, want 1", len(reqs))
+	}
+	if want := "/ex/confluence/" + testCloudID + "/wiki/api/v2/spaces"; reqs[0].path != want {
+		t.Errorf("path = %q, want %q", reqs[0].path, want)
+	}
+	want := "Basic " + base64.StdEncoding.EncodeToString([]byte(testEmail+":"+testToken))
+	if reqs[0].authorization != want {
+		t.Errorf("Authorization = %q, want %q", reqs[0].authorization, want)
+	}
+	if got := fake.tenantInfoCalls.Load(); got != 1 {
+		t.Errorf("tenant_info calls = %d, want 1", got)
+	}
+	if fake.tokenExchanges.Load() != 0 {
+		t.Error("a scoped API token must not be exchanged for an OAuth token")
+	}
+}
+
 func TestServiceAccountUsesGatewayPathsAndCachesToken(t *testing.T) {
 	t.Parallel()
 	fake, server := newFakeAtlassian(t)
@@ -447,7 +496,7 @@ func TestCheckResponseShapes(t *testing.T) {
 		"gateway 404 gets the cloud id hint": {
 			status:       404,
 			body:         `{"timestamp":"2026-09-14T06:59:19Z","status":404,"error":"Not Found","message":"No message available","path":"/ex/confluence/x/wiki/api/v2/spaces"}`,
-			wantContains: []string{"Not Found: No message available", "service_account.cloud_id", "_edge/tenant_info"},
+			wantContains: []string{"Not Found: No message available", "service_account.cloud_id", "site_url it was discovered from", "_edge/tenant_info"},
 		},
 		"admin style shape": {
 			status:       400,
@@ -457,7 +506,7 @@ func TestCheckResponseShapes(t *testing.T) {
 		"403 gets the scope hint": {
 			status:       403,
 			body:         `{"errors":[{"status":403,"code":"FORBIDDEN","title":"Forbidden"}]}`,
-			wantContains: []string{"FORBIDDEN Forbidden", "OAuth scopes", "space permissions"},
+			wantContains: []string{"FORBIDDEN Forbidden", "OAuth scopes", "scoped_api_token", "space permissions"},
 		},
 		"unknown body falls back to raw text": {
 			status:       502,
@@ -556,6 +605,28 @@ func TestWithoutRetryDoesNotResendOn401(t *testing.T) {
 	}
 	if got := len(fake.apiRequests()); got != 1 {
 		t.Errorf("api requests = %d, want 1: a non-idempotent mutation is never resent", got)
+	}
+}
+
+// TestScopedAPITokenWithoutRetryDoesNotResendOn401 pins that the gateway route
+// keeps basic auth's single-shot policy for mutations.
+func TestScopedAPITokenWithoutRetryDoesNotResendOn401(t *testing.T) {
+	t.Parallel()
+	fake, server := newFakeAtlassian(t)
+	c, err := newClient(Config{Mode: AuthBasicScopedAPIToken, SiteURL: server.URL, Email: testEmail, APIToken: testToken}, testOptions(server))
+	if err != nil {
+		t.Fatalf("newClient() error = %v", err)
+	}
+
+	fake.apiResponses = []apiResponse{{status: http.StatusUnauthorized, body: `{"message":"scope does not match"}`}}
+	if _, err := getSpaces(t, c, WithoutRetry(context.Background())); err == nil {
+		t.Fatal("expected the 401 to surface")
+	}
+	if got := len(fake.apiRequests()); got != 1 {
+		t.Errorf("api requests = %d, want 1", got)
+	}
+	if fake.tokenExchanges.Load() != 0 {
+		t.Error("a scoped API token must not be exchanged for an OAuth token")
 	}
 }
 
