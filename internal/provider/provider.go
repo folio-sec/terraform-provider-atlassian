@@ -263,6 +263,7 @@ func (p *AtlassianProvider) Resources(_ context.Context) []func() resource.Resou
 		spaceservice.NewSpaceResource,
 		spaceservice.NewRoleResource,
 		spaceservice.NewRoleAssignmentResource,
+		spaceservice.NewRoleAssignmentsResource,
 		spaceservice.NewPrincipalPermissionsResource,
 	}
 }

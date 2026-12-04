@@ -3,14 +3,14 @@
 page_title: "atlassian_confluence_spaces Data Source - atlassian"
 subcategory: "Confluence"
 description: |-
-  Returns every Confluence Cloud space matching the configured filters. Archived spaces are included unless status is used to filter them out: with no status filter, the API returns archived spaces alongside current ones. Ordering is not exposed, so the result is a set at every cardinality, including zero or one match.
+  Returns every Confluence Cloud space matching the configured filters. Archived spaces are included unless status is used to filter them out: with no status filter, the API returns archived spaces alongside current ones. Ordering is not exposed, so the result is a set at every cardinality, including zero or one match. As the API documents, only spaces the provider's credential can view are returned: a personal space with no assignment that reaches the credential is missing from the result.
   Required OAuth scopes
   read:space:confluence
 ---
 
 # atlassian_confluence_spaces (Data Source)
 
-Returns every Confluence Cloud space matching the configured filters. **Archived spaces are included unless `status` is used to filter them out**: with no status filter, the API returns archived spaces alongside current ones. Ordering is not exposed, so the result is a set at every cardinality, including zero or one match.
+Returns every Confluence Cloud space matching the configured filters. **Archived spaces are included unless `status` is used to filter them out**: with no status filter, the API returns archived spaces alongside current ones. Ordering is not exposed, so the result is a set at every cardinality, including zero or one match. As the API documents, only spaces the provider's credential can view are returned: a personal space with no assignment that reaches the credential is missing from the result.
 
 ## Required OAuth scopes
 
