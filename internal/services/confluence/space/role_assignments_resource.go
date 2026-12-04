@@ -2,6 +2,7 @@ package space
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -68,10 +69,13 @@ func (r *roleAssignmentsResource) Schema(_ context.Context, _ resource.SchemaReq
 			"Do not manage the same space with `atlassian_confluence_space_role_assignment` as well.\n\n" +
 			"~> **Keep the provider's own path into the space.** A credential that reaches the space only through an assignment, " +
 			"such as a service account that is a product admin and enters through `ACCESS_CLASS` `all-product-admins`, " +
-			"can lose access when that assignment is removed. Later refreshes then fail until an administrator restores it.\n\n" +
+			"can lose access when that assignment is removed. Confluence then answers as if the space did not exist: " +
+			"the next refresh drops the resource from state with a warning, the apply after it fails when it tries to create the resource again, " +
+			"and an administrator has to restore access.\n\n" +
 			"When the spaces come from `atlassian_confluence_spaces`, a space the credential cannot view is not listed and so is not managed. " +
 			"Personal spaces created with no default access that reaches the credential are one such case.\n\n" +
-			"Creating the resource takes over the assignments the space already has. Destroying it removes it from state only and leaves every assignment in place, " +
+			"**The first apply removes every assignment the space holds that is not listed**, and its plan shows only the configured set. " +
+			"To see those removals in a plan first, import the space and run a plan. Destroying it removes it from state only and leaves every assignment in place, " +
 			"because removing them all would leave the space without an administrator. " +
 			"Custom access, which grants individual permissions without a role, is not managed and is not removed; " +
 			"an assignment is refused for a `USER` or `GROUP` that has Custom access. Read it with `atlassian_confluence_space_permission_assignments`.\n\n" +
@@ -105,11 +109,11 @@ func (r *roleAssignmentsResource) Schema(_ context.Context, _ resource.SchemaReq
 							},
 							"principal_id": schema.StringAttribute{
 								Description: "Atlassian account ID, group ID, or access class such as `all-licensed-users` or `all-product-admins`.", Required: true,
-								Validators: []validator.String{validation.NonBlank},
+								Validators: assignmentPrincipalIDValidators,
 							},
 						},
 					},
-					"role_id": schema.StringAttribute{Description: "Tenant-specific space role ID.", Required: true, Validators: []validator.String{validation.NonBlank}},
+					"role_id": schema.StringAttribute{Description: "Tenant-specific space role ID.", Required: true, Validators: assignmentRoleIDValidators},
 				}},
 			},
 		},
@@ -219,16 +223,30 @@ func (r *roleAssignmentsResource) saveState(ctx context.Context, plan roleAssign
 // reconcile makes the space hold exactly the desired assignments. Each change
 // is its own single-entry request, the shape the singular assignment resource
 // already uses; whether a multi-entry request is applied atomically has not
-// been measured. Assignments and role changes run before removals, so a
-// failure part-way leaves unwanted assignments in place rather than removing
-// access the configuration keeps. It reports the set read back after the last
-// request, whether any request was sent, and the first error.
+// been measured. Assignments and role changes run before removals, and
+// access-class removals run last, so a failure part-way leaves unwanted
+// assignments in place rather than removing access the configuration keeps,
+// or the credential's own path into the space before the rest is done.
+//
+// As in the singular resource, a request whose outcome is ambiguous is judged
+// by the read that follows: the remaining changes are still sent, and the
+// apply succeeds if the space ends up holding the desired set. A definite
+// refusal stops further requests.
+//
+// It reports the set to record in state, whether any request may have changed
+// the space, and the error. When the read after the requests fails, the set
+// read before them is reported, so the remaining difference shows as drift
+// instead of an unconfirmed outcome being recorded.
 func (r *roleAssignmentsResource) reconcile(ctx context.Context, spaceID string, desired map[Principal]string) ([]SpaceRoleAssignment, bool, error) {
 	current, err := r.client.GetSpaceRoleAssignments(ctx, spaceID, nil)
 	if err != nil {
 		return nil, false, fmt.Errorf("read role assignments: %w", err)
 	}
-	additions, changes, removals := planAssignmentChanges(desired, assignmentMap(current))
+	currentRoles, err := assignmentMap(current)
+	if err != nil {
+		return nil, false, err
+	}
+	additions, changes, removals := planAssignmentChanges(desired, currentRoles)
 	if err := r.refuseCustomAccess(ctx, spaceID, additions); err != nil {
 		return nil, false, err
 	}
@@ -236,26 +254,30 @@ func (r *roleAssignmentsResource) reconcile(ctx context.Context, spaceID string,
 		return current, false, nil
 	}
 
-	sent, mutationErr := r.sendAssignmentChanges(ctx, spaceID, desired, changes, removals)
-	if !sent {
-		return nil, false, mutationErr
+	outcome := r.sendAssignmentChanges(ctx, spaceID, desired, changes, removals)
+	if !outcome.sent {
+		return nil, false, outcome.refusal
 	}
 	observed, readErr := r.client.GetSpaceRoleAssignments(ctx, spaceID, nil)
-	switch {
-	case mutationErr != nil && readErr != nil:
-		return nil, true, fmt.Errorf("%w; follow-up read: %v", mutationErr, readErr)
-	case mutationErr != nil:
-		return observed, true, mutationErr
-	case readErr != nil:
-		return nil, true, fmt.Errorf("verify role assignments: %w", readErr)
+	var observedRoles map[Principal]string
+	if readErr == nil {
+		observedRoles, readErr = assignmentMap(observed)
 	}
-	if diff := describeAssignmentDiff(desired, assignmentMap(observed)); diff != "" {
-		return observed, true, fmt.Errorf("atlassian accepted every request, but the space does not hold the requested assignments: %s", diff)
+	if readErr != nil {
+		return current, true, errors.Join(append(outcome.errors(), fmt.Errorf("verify role assignments: %w", readErr))...)
 	}
-	return observed, true, nil
+	diff := describeAssignmentDiff(desired, observedRoles)
+	if diff == "" && outcome.refusal == nil {
+		return observed, true, nil
+	}
+	errs := outcome.errors()
+	if diff != "" {
+		errs = append(errs, fmt.Errorf("the space does not hold the requested assignments: %s", diff))
+	}
+	return observed, true, errors.Join(errs...)
 }
 
-// planAssignmentChanges lists, in a stable order, the principals that gain a
+// planAssignmentChanges lists, in request order, the principals that gain a
 // role (additions), every principal whose role must be set (additions plus
 // role changes), and the principals whose assignment must be removed.
 func planAssignmentChanges(desired, current map[Principal]string) (additions, changes, removals []Principal) {
@@ -277,33 +299,54 @@ func planAssignmentChanges(desired, current map[Principal]string) (additions, ch
 	return additions, changes, removals
 }
 
-// sendAssignmentChanges sends the role changes and then the removals, stopping
-// at the first error. It reports whether any request may have changed the
-// space: one that succeeded, or a failure whose outcome is ambiguous.
-func (r *roleAssignmentsResource) sendAssignmentChanges(ctx context.Context, spaceID string, desired map[Principal]string, changes, removals []Principal) (bool, error) {
-	sent := false
-	send := func(verb string, principal Principal, roleID *string) error {
+type sendOutcome struct {
+	// sent reports whether any request may have changed the space.
+	sent bool
+	// ambiguous holds failures that may have been applied.
+	ambiguous []error
+	// refusal is the definite failure that stopped further requests.
+	refusal error
+}
+
+func (o sendOutcome) errors() []error {
+	errs := append([]error(nil), o.ambiguous...)
+	if o.refusal != nil {
+		errs = append(errs, o.refusal)
+	}
+	return errs
+}
+
+// sendAssignmentChanges sends the role changes and then the removals. It
+// continues past a failure whose outcome is ambiguous and stops at a definite
+// one.
+func (r *roleAssignmentsResource) sendAssignmentChanges(ctx context.Context, spaceID string, desired map[Principal]string, changes, removals []Principal) sendOutcome {
+	var outcome sendOutcome
+	send := func(verb string, principal Principal, roleID *string) bool {
 		err := r.client.SetSpaceRoleAssignment(ctx, spaceID, principal, roleID)
-		if err == nil || mutationOutcomeMayBeAmbiguous(err) {
-			sent = true
+		switch {
+		case err == nil:
+			outcome.sent = true
+		case mutationOutcomeMayBeAmbiguous(err):
+			outcome.sent = true
+			outcome.ambiguous = append(outcome.ambiguous, fmt.Errorf("%s %s %s: %w", verb, principal.Type, principal.ID, err))
+		default:
+			outcome.refusal = fmt.Errorf("%s %s %s: %w", verb, principal.Type, principal.ID, err)
+			return false
 		}
-		if err != nil {
-			return fmt.Errorf("%s %s %s: %w", verb, principal.Type, principal.ID, err)
-		}
-		return nil
+		return true
 	}
 	for _, principal := range changes {
 		role := desired[principal]
-		if err := send("assign", principal, &role); err != nil {
-			return sent, err
+		if !send("assign", principal, &role) {
+			return outcome
 		}
 	}
 	for _, principal := range removals {
-		if err := send("remove", principal, nil); err != nil {
-			return sent, err
+		if !send("remove", principal, nil) {
+			return outcome
 		}
 	}
-	return sent, nil
+	return outcome
 }
 
 // refuseCustomAccess applies the singular resource's rule: a role is not added
@@ -341,12 +384,20 @@ func (r *roleAssignmentsResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 	rows, err := r.client.GetSpaceRoleAssignments(ctx, state.SpaceID.ValueString(), nil)
+	if err == nil {
+		_, err = assignmentMap(rows)
+	}
 	if err != nil {
 		// Confluence answers 404 both for a deleted space and for a caller that
-		// cannot view it. Dropping the resource is safe either way: Delete
-		// changes nothing on the server, and the Create that a missing resource
-		// plans reads the space again and fails if access is the problem.
+		// cannot view it. The singular resource reports a 404 as an error; this
+		// one drops the resource, because a scheduled apply over a changing set
+		// of spaces would otherwise stop at every deleted space. Dropping is
+		// safe either way: Delete changes nothing on the server, and the Create
+		// that a missing resource plans reads the space again and fails if
+		// access is the problem. The warning keeps the lost-access case visible.
 		if confluence.IsNotFound(err) {
+			resp.Diagnostics.AddWarning("Confluence space role assignments no longer readable",
+				fmt.Sprintf("Confluence answered 404 for space %s, so the resource was removed from state. Either the space was deleted, or the provider's credential can no longer view it, for example because the assignment it reached the space through was removed.", state.SpaceID.ValueString()))
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -384,8 +435,8 @@ func (r *roleAssignmentsResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Invalid import identifier", "Expected either a string ID or a resource identity.")
 		return
 	}
-	if !numericIDPattern.MatchString(id) {
-		resp.Diagnostics.AddError("Invalid import identifier", "Expected the numeric-string Confluence space id.")
+	resp.Diagnostics.Append(validation.RunString(ctx, path.Root("space_id"), types.StringValue(id), assignmentSpaceIDValidators)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
@@ -394,29 +445,38 @@ func (r *roleAssignmentsResource) ImportState(ctx context.Context, req resource.
 }
 
 // desiredAssignments converts the configured set to one role per principal.
-// With skipUnknown, members that are not fully known are ignored; otherwise
-// they are an error, because apply must know every principal it keeps.
+// With skipUnknown, elements and values that are not yet known are ignored;
+// otherwise they are an error, because apply must know every principal it
+// keeps. Elements are read as objects first, because a whole element can be
+// unknown during validation and a plain struct cannot hold that.
 func desiredAssignments(ctx context.Context, set types.Set, skipUnknown bool) (map[Principal]string, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
-	var elements []roleAssignmentsElement
-	diagnostics.Append(set.ElementsAs(ctx, &elements, false)...)
-	if diagnostics.HasError() {
-		return nil, diagnostics
+	unknown := func() {
+		if !skipUnknown {
+			diagnostics.AddAttributeError(path.Root("assignments"), "Unknown assignment", "Every principal and role_id must be known during apply.")
+		}
 	}
 	desired := map[Principal]string{}
-	for _, element := range elements {
+	for _, value := range set.Elements() {
+		object, ok := value.(types.Object)
+		if !ok {
+			diagnostics.AddAttributeError(path.Root("assignments"), "Unexpected assignment value", fmt.Sprintf("Expected an object, got %T.", value))
+			continue
+		}
+		if object.IsUnknown() || object.IsNull() {
+			unknown()
+			continue
+		}
+		var element roleAssignmentsElement
+		diagnostics.Append(object.As(ctx, &element, basetypes.ObjectAsOptions{})...)
 		if element.Principal.IsUnknown() || element.Principal.IsNull() {
-			if !skipUnknown {
-				diagnostics.AddAttributeError(path.Root("assignments"), "Unknown principal", "Every principal must be known during apply.")
-			}
+			unknown()
 			continue
 		}
 		var principal principalResourceModel
 		diagnostics.Append(element.Principal.As(ctx, &principal, basetypes.ObjectAsOptions{})...)
 		if !knownString(principal.PrincipalType) || !knownString(principal.PrincipalID) || !knownString(element.RoleID) {
-			if !skipUnknown {
-				diagnostics.AddAttributeError(path.Root("assignments"), "Unknown assignment", "Every principal and role_id must be known during apply.")
-			}
+			unknown()
 			continue
 		}
 		key := Principal{Type: principal.PrincipalType.ValueString(), ID: principal.PrincipalID.ValueString()}
@@ -448,13 +508,24 @@ func assignmentsValue(ctx context.Context, rows []SpaceRoleAssignment) (types.Se
 	return value, diagnostics
 }
 
-func assignmentMap(rows []SpaceRoleAssignment) map[Principal]string {
+// assignmentMap indexes the assignments by principal. A principal holds at
+// most one role per space, so a response listing one twice is reported rather
+// than collapsed, as the singular resource does.
+func assignmentMap(rows []SpaceRoleAssignment) (map[Principal]string, error) {
 	result := make(map[Principal]string, len(rows))
 	for _, row := range rows {
+		if _, duplicate := result[row.Principal]; duplicate {
+			return nil, fmt.Errorf("API returned more than one role assignment for %s %s", row.Principal.Type, row.Principal.ID)
+		}
 		result[row.Principal] = row.RoleID
 	}
-	return result
+	return result, nil
 }
+
+// principalTypeOrder puts access classes last. An access class is the path a
+// product-admin credential typically reaches the space through, so removing
+// it last lets every other request in the same apply go through first.
+var principalTypeOrder = map[string]int{"USER": 0, "GROUP": 1, "ACCESS_CLASS": 2}
 
 func sortedPrincipals(roles map[Principal]string) []Principal {
 	principals := make([]Principal, 0, len(roles))
@@ -463,6 +534,10 @@ func sortedPrincipals(roles map[Principal]string) []Principal {
 	}
 	sort.Slice(principals, func(i, j int) bool {
 		if principals[i].Type != principals[j].Type {
+			left, right := principalTypeOrder[principals[i].Type], principalTypeOrder[principals[j].Type]
+			if left != right {
+				return left < right
+			}
 			return principals[i].Type < principals[j].Type
 		}
 		return principals[i].ID < principals[j].ID

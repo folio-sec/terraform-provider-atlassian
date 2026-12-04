@@ -549,6 +549,9 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 	if !resourceNames["atlassian_confluence_space_role_assignment"] {
 		t.Error("confluence space role assignment resource is not registered")
 	}
+	if !resourceNames["atlassian_confluence_space_role_assignments"] {
+		t.Error("confluence space role assignments resource is not registered")
+	}
 	if !resourceNames["atlassian_confluence_space_principal_permissions"] {
 		t.Error("confluence space principal permissions resource is not registered")
 	}

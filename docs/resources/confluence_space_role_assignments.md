@@ -10,11 +10,11 @@ description: |-
 
 Manages the complete set of Confluence space role assignments for one space. Every `USER`, `GROUP` and `ACCESS_CLASS` assignment the space holds that is not in `assignments` is removed, so assignments added outside Terraform show as drift and the next apply removes them. Do not manage the same space with `atlassian_confluence_space_role_assignment` as well.
 
-~> **Keep the provider's own path into the space.** A credential that reaches the space only through an assignment, such as a service account that is a product admin and enters through `ACCESS_CLASS` `all-product-admins`, can lose access when that assignment is removed. Later refreshes then fail until an administrator restores it.
+~> **Keep the provider's own path into the space.** A credential that reaches the space only through an assignment, such as a service account that is a product admin and enters through `ACCESS_CLASS` `all-product-admins`, can lose access when that assignment is removed. Confluence then answers as if the space did not exist: the next refresh drops the resource from state with a warning, the apply after it fails when it tries to create the resource again, and an administrator has to restore access.
 
 When the spaces come from `atlassian_confluence_spaces`, a space the credential cannot view is not listed and so is not managed. Personal spaces created with no default access that reaches the credential are one such case.
 
-Creating the resource takes over the assignments the space already has. Destroying it removes it from state only and leaves every assignment in place, because removing them all would leave the space without an administrator. Custom access, which grants individual permissions without a role, is not managed and is not removed; an assignment is refused for a `USER` or `GROUP` that has Custom access. Read it with `atlassian_confluence_space_permission_assignments`.
+**The first apply removes every assignment the space holds that is not listed**, and its plan shows only the configured set. To see those removals in a plan first, import the space and run a plan. Destroying it removes it from state only and leaves every assignment in place, because removing them all would leave the space without an administrator. Custom access, which grants individual permissions without a role, is not managed and is not removed; an assignment is refused for a `USER` or `GROUP` that has Custom access. Read it with `atlassian_confluence_space_permission_assignments`.
 
 ## Required OAuth scopes
 

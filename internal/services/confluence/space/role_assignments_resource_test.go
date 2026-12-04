@@ -21,20 +21,30 @@ type fakeRoleAssignmentsService struct {
 	actions         []string
 	ignored         map[Principal]bool
 	failOn          map[string]error
+	applyThenFail   map[string]error
+	readErrOn       map[int]error
+	permissionErr   error
+	duplicateRow    bool
 }
 
 func (f *fakeRoleAssignmentsService) GetSpaceRoleAssignments(context.Context, string, *Principal) ([]SpaceRoleAssignment, error) {
 	f.reads++
+	if err := f.readErrOn[f.reads]; err != nil {
+		return nil, err
+	}
 	var rows []SpaceRoleAssignment
 	for _, principal := range sortedPrincipals(f.current) {
 		rows = append(rows, SpaceRoleAssignment{Principal: principal, RoleID: f.current[principal]})
+	}
+	if f.duplicateRow && len(rows) > 0 {
+		rows = append(rows, SpaceRoleAssignment{Principal: rows[0].Principal, RoleID: "other-role"})
 	}
 	return rows, nil
 }
 
 func (f *fakeRoleAssignmentsService) GetSpacePermissionsAssignments(context.Context, string) ([]PermissionAssignment, error) {
 	f.permissionReads++
-	return f.permissions, nil
+	return f.permissions, f.permissionErr
 }
 
 func (f *fakeRoleAssignmentsService) SetSpaceRoleAssignment(_ context.Context, _ string, principal Principal, roleID *string) error {
@@ -54,7 +64,16 @@ func (f *fakeRoleAssignmentsService) SetSpaceRoleAssignment(_ context.Context, _
 	} else {
 		f.current[principal] = *roleID
 	}
-	return nil
+	return f.applyThenFail[action]
+}
+
+func roles(t *testing.T, rows []SpaceRoleAssignment) map[Principal]string {
+	t.Helper()
+	result, err := assignmentMap(rows)
+	if err != nil {
+		t.Fatalf("assignmentMap() error = %v", err)
+	}
+	return result
 }
 
 var (
@@ -78,12 +97,12 @@ func TestRoleAssignmentsReconcileChangesBeforeRemovals(t *testing.T) {
 	if err != nil || !sent {
 		t.Fatalf("reconcile() sent=%v err=%v, want sent and no error", sent, err)
 	}
-	wantActions := []string{"set owner=editor", "remove all-licensed-users", "remove other"}
+	wantActions := []string{"set owner=editor", "remove other", "remove all-licensed-users"}
 	if !reflect.DeepEqual(fake.actions, wantActions) {
 		t.Errorf("actions = %v, want %v", fake.actions, wantActions)
 	}
-	if !reflect.DeepEqual(assignmentMap(observed), desired) {
-		t.Errorf("observed = %v, want %v", assignmentMap(observed), desired)
+	if !reflect.DeepEqual(roles(t, observed), desired) {
+		t.Errorf("observed = %v, want %v", roles(t, observed), desired)
 	}
 	if fake.permissionReads != 0 {
 		t.Errorf("permission reads = %d, want 0 when no user or group is added", fake.permissionReads)
@@ -163,15 +182,15 @@ func TestRoleAssignmentsReconcileFailureAfterChangeReportsObserved(t *testing.T)
 		t.Fatalf("reconcile() sent=%v err=%v, want a sent error", sent, err)
 	}
 	want := map[Principal]string{ownerPrincipal: "editor", otherPrincipal: "admin"}
-	if !reflect.DeepEqual(assignmentMap(observed), want) {
-		t.Errorf("observed = %v, want %v", assignmentMap(observed), want)
+	if !reflect.DeepEqual(roles(t, observed), want) {
+		t.Errorf("observed = %v, want %v", roles(t, observed), want)
 	}
 }
 
-func TestRoleAssignmentsReconcileAmbiguousFailureReadsBack(t *testing.T) {
+func TestRoleAssignmentsReconcileAmbiguousFailureContinuesAndReadsBack(t *testing.T) {
 	t.Parallel()
 	fake := &fakeRoleAssignmentsService{
-		current: map[Principal]string{ownerPrincipal: "admin"},
+		current: map[Principal]string{ownerPrincipal: "admin", otherPrincipal: "admin"},
 		failOn:  map[string]error{"set owner=editor": errors.New("connection reset")},
 	}
 	resource := &roleAssignmentsResource{client: fake}
@@ -179,6 +198,59 @@ func TestRoleAssignmentsReconcileAmbiguousFailureReadsBack(t *testing.T) {
 	observed, sent, err := resource.reconcile(context.Background(), "1", map[Principal]string{ownerPrincipal: "editor"})
 	if err == nil || !sent || observed == nil {
 		t.Fatalf("reconcile() observed=%v sent=%v err=%v, want a read-back after an ambiguous failure", observed, sent, err)
+	}
+	if want := []string{"set owner=editor", "remove other"}; !reflect.DeepEqual(fake.actions, want) {
+		t.Errorf("actions = %v, want %v: an ambiguous failure must not stop the remaining requests", fake.actions, want)
+	}
+}
+
+func TestRoleAssignmentsReconcileAmbiguousFailureThatAppliedSucceeds(t *testing.T) {
+	t.Parallel()
+	fake := &fakeRoleAssignmentsService{
+		current:       map[Principal]string{ownerPrincipal: "admin"},
+		applyThenFail: map[string]error{"set owner=editor": &confluence.HTTPError{StatusCode: http.StatusBadGateway}},
+	}
+	resource := &roleAssignmentsResource{client: fake}
+
+	observed, sent, err := resource.reconcile(context.Background(), "1", map[Principal]string{ownerPrincipal: "editor"})
+	if err != nil || !sent {
+		t.Fatalf("reconcile() sent=%v err=%v, want success once the read confirms the change", sent, err)
+	}
+	if want := map[Principal]string{ownerPrincipal: "editor"}; !reflect.DeepEqual(roles(t, observed), want) {
+		t.Errorf("observed = %v, want %v", roles(t, observed), want)
+	}
+}
+
+func TestRoleAssignmentsReconcileFailedReadBackReportsPriorSet(t *testing.T) {
+	t.Parallel()
+	fake := &fakeRoleAssignmentsService{
+		current:   map[Principal]string{ownerPrincipal: "admin", otherPrincipal: "admin"},
+		readErrOn: map[int]error{2: errors.New("connection reset")},
+	}
+	resource := &roleAssignmentsResource{client: fake}
+
+	observed, sent, err := resource.reconcile(context.Background(), "1", map[Principal]string{ownerPrincipal: "editor"})
+	if err == nil || !sent {
+		t.Fatalf("reconcile() sent=%v err=%v, want a sent error", sent, err)
+	}
+	want := map[Principal]string{ownerPrincipal: "admin", otherPrincipal: "admin"}
+	if !reflect.DeepEqual(roles(t, observed), want) {
+		t.Errorf("observed = %v, want the set read before the requests %v", roles(t, observed), want)
+	}
+}
+
+func TestRoleAssignmentsReconcileReadFailuresSendNothing(t *testing.T) {
+	t.Parallel()
+	for name, fake := range map[string]*fakeRoleAssignmentsService{
+		"role read":       {current: map[Principal]string{ownerPrincipal: "admin"}, readErrOn: map[int]error{1: errors.New("boom")}},
+		"permission read": {current: map[Principal]string{ownerPrincipal: "admin"}, permissionErr: errors.New("boom")},
+		"duplicate rows":  {current: map[Principal]string{ownerPrincipal: "admin"}, duplicateRow: true},
+	} {
+		resource := &roleAssignmentsResource{client: fake}
+		_, sent, err := resource.reconcile(context.Background(), "1", map[Principal]string{ownerPrincipal: "admin", newcomer: "viewer"})
+		if err == nil || sent || len(fake.actions) != 0 {
+			t.Errorf("%s: reconcile() sent=%v err=%v actions=%v, want an unsent error", name, sent, err, fake.actions)
+		}
 	}
 }
 
