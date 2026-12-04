@@ -12,6 +12,8 @@ Manages a tenant-wide Confluence space role. Roles created through this resource
 
 Confluence allows at most 10 custom roles per tenant.
 
+~> **Service accounts are not supported.** Confluence allows only organization or site admins who are not app users to create, update, or delete space roles, and it treats service accounts as app users. With `service_account` authentication, creating a role fails with `404 NOT_FOUND` even when the service account is a site admin. Configure this resource with `basic_auth` for an organization or site admin, for example through a provider alias.
+
 ## Required OAuth scopes
 
 - Read: `read:space.permission:confluence`

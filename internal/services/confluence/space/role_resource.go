@@ -61,8 +61,13 @@ func (r *spaceRoleResource) Metadata(_ context.Context, req resource.MetadataReq
 
 func (r *spaceRoleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	preserve := []planmodifier.String{stringplanmodifier.UseStateForUnknown()}
+	// The service account restriction was measured on 2026-12-04: a service
+	// account that was a site admin got Confluence accountType "app" and a
+	// Confluence-shaped 404 from POST /space-roles, with both an OAuth client
+	// credential and an API token. Update and delete carry the same "Connect and
+	// Forge app users" restriction in the specification but were not measured.
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a tenant-wide Confluence space role. Roles created through this resource have type CUSTOM. The role can then be assigned within a space using `atlassian_confluence_space_role_assignment`. Updates and deletes are asynchronous in Confluence; the provider tracks their tasks and verifies the observable final state before completing.\n\nConfluence allows at most 10 custom roles per tenant.\n\n## Required OAuth scopes\n\n- Read: `read:space.permission:confluence`\n- Create: `write:configuration:confluence`\n- Update and delete: `write:configuration:confluence`, `read:space.permission:confluence`, `read:confluence-space.summary`\n",
+		MarkdownDescription: "Manages a tenant-wide Confluence space role. Roles created through this resource have type CUSTOM. The role can then be assigned within a space using `atlassian_confluence_space_role_assignment`. Updates and deletes are asynchronous in Confluence; the provider tracks their tasks and verifies the observable final state before completing.\n\nConfluence allows at most 10 custom roles per tenant.\n\n~> **Service accounts are not supported.** Confluence allows only organization or site admins who are not app users to create, update, or delete space roles, and it treats service accounts as app users. With `service_account` authentication, creating a role fails with `404 NOT_FOUND` even when the service account is a site admin. Configure this resource with `basic_auth` for an organization or site admin, for example through a provider alias.\n\n## Required OAuth scopes\n\n- Read: `read:space.permission:confluence`\n- Create: `write:configuration:confluence`\n- Update and delete: `write:configuration:confluence`, `read:space.permission:confluence`, `read:confluence-space.summary`\n",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Tenant-specific space role ID.", Computed: true,
