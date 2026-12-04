@@ -41,7 +41,7 @@ jobs:
             generate_target: generate/api-client/confluence-v1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
@@ -62,7 +62,7 @@ jobs:
           GENERATE_TARGET: ${{ matrix.api.generate_target }}
         run: make "$GENERATE_TARGET"
       - name: Create update pull request
-        uses: peter-evans/create-pull-request@5f69787676f0cd94f5880a2d7fdf9af523b50b8f # v8.1.1
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: automation/update-atlassian-${{ matrix.api.slug }}-openapi
           delete-branch: true
