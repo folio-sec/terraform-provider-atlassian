@@ -21,7 +21,7 @@ const defaultOAuthEndpoint = "https://auth.atlassian.com/oauth/token"
 // rather than routine.
 const expiryMargin = time.Minute
 
-// authenticator adds credentials to outgoing requests. Both modes implement
+// authenticator adds credentials to outgoing requests. Every mode implements
 // it so that the service layer is identical regardless of how the provider was
 // configured.
 type authenticator interface {

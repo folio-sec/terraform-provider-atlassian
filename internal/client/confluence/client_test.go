@@ -496,7 +496,7 @@ func TestCheckResponseShapes(t *testing.T) {
 		"gateway 404 gets the cloud id hint": {
 			status:       404,
 			body:         `{"timestamp":"2026-09-14T06:59:19Z","status":404,"error":"Not Found","message":"No message available","path":"/ex/confluence/x/wiki/api/v2/spaces"}`,
-			wantContains: []string{"Not Found: No message available", "service_account.cloud_id", "_edge/tenant_info"},
+			wantContains: []string{"Not Found: No message available", "service_account.cloud_id", "site_url it was discovered from", "_edge/tenant_info"},
 		},
 		"admin style shape": {
 			status:       400,
@@ -506,7 +506,7 @@ func TestCheckResponseShapes(t *testing.T) {
 		"403 gets the scope hint": {
 			status:       403,
 			body:         `{"errors":[{"status":403,"code":"FORBIDDEN","title":"Forbidden"}]}`,
-			wantContains: []string{"FORBIDDEN Forbidden", "OAuth scopes", "space permissions"},
+			wantContains: []string{"FORBIDDEN Forbidden", "OAuth scopes", "scoped_api_token", "space permissions"},
 		},
 		"unknown body falls back to raw text": {
 			status:       502,
@@ -605,6 +605,28 @@ func TestWithoutRetryDoesNotResendOn401(t *testing.T) {
 	}
 	if got := len(fake.apiRequests()); got != 1 {
 		t.Errorf("api requests = %d, want 1: a non-idempotent mutation is never resent", got)
+	}
+}
+
+// TestScopedAPITokenWithoutRetryDoesNotResendOn401 pins that the gateway route
+// keeps basic auth's single-shot policy for mutations.
+func TestScopedAPITokenWithoutRetryDoesNotResendOn401(t *testing.T) {
+	t.Parallel()
+	fake, server := newFakeAtlassian(t)
+	c, err := newClient(Config{Mode: AuthBasicScopedAPIToken, SiteURL: server.URL, Email: testEmail, APIToken: testToken}, testOptions(server))
+	if err != nil {
+		t.Fatalf("newClient() error = %v", err)
+	}
+
+	fake.apiResponses = []apiResponse{{status: http.StatusUnauthorized, body: `{"message":"scope does not match"}`}}
+	if _, err := getSpaces(t, c, WithoutRetry(context.Background())); err == nil {
+		t.Fatal("expected the 401 to surface")
+	}
+	if got := len(fake.apiRequests()); got != 1 {
+		t.Errorf("api requests = %d, want 1", got)
+	}
+	if fake.tokenExchanges.Load() != 0 {
+		t.Error("a scoped API token must not be exchanged for an OAuth token")
 	}
 }
 

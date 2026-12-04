@@ -49,8 +49,8 @@ func IsNotFound(err error) bool {
 
 // CheckResponse converts a non-2xx response into an HTTPError, or returns nil
 // for a successful status. Three error body shapes are recognized, because a
-// service account request crosses the api.atlassian.com gateway before it
-// reaches Confluence and either layer may answer:
+// request in any mode but unscoped basic auth crosses the api.atlassian.com
+// gateway before it reaches Confluence and either layer may answer:
 //
 //   - Confluence v2: {"errors":[{"status","code","title","detail"}]}
 //   - the gateway:   {"timestamp","status","error","path","message"}
@@ -73,9 +73,9 @@ func CheckResponse(method, requestURL string, statusCode int, body []byte) error
 
 	switch {
 	case statusCode == http.StatusForbidden:
-		httpErr.Message = appendHint(httpErr.Message, "The credential is not permitted to perform this operation. For a service account, check that its OAuth scopes include the ones this operation requires; for basic auth, check the account's space permissions.")
+		httpErr.Message = appendHint(httpErr.Message, "The credential is not permitted to perform this operation. For a service account or a scoped API token (basic_auth.scoped_api_token), check that its OAuth scopes include the ones this operation requires; for an Atlassian account, also check the account's space permissions.")
 	case statusCode == http.StatusNotFound && fromGateway:
-		httpErr.Message = appendHint(httpErr.Message, "The api.atlassian.com gateway did not route the request. This usually means service_account.cloud_id does not identify the site; compare it with https://<site>/_edge/tenant_info.")
+		httpErr.Message = appendHint(httpErr.Message, "The api.atlassian.com gateway did not route the request. This usually means the cloud ID does not identify the site: compare service_account.cloud_id, or the site_url it was discovered from, with https://<site>/_edge/tenant_info.")
 	}
 	return httpErr
 }

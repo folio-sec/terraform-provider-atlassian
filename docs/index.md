@@ -130,11 +130,20 @@ provider "atlassian" {
 **Atlassian account with a scoped API token.** Atlassian accepts scoped API
 tokens only through the `api.atlassian.com` gateway, not on the site itself.
 Set `scoped_api_token = true` to send the same basic auth credential there. The
-site's cloud ID is discovered from `site_url`. Authorization still follows the
-user's own permissions, and the token must also carry the scopes each data
-source and resource page lists. This is the way to manage types that
-Confluence does not let service accounts manage, such as
-`atlassian_confluence_space_role`, without an unscoped token.
+site's cloud ID is always discovered from `site_url`; `service_account.cloud_id`
+does not apply. Authorization still follows the user's own permissions, and
+the token must also carry the scopes each data source and resource page lists.
+This is the way to manage types that Confluence does not let service accounts
+manage, such as `atlassian_confluence_space_role`, without an unscoped token.
+
+Like a service account API token, a scoped token's scopes are fixed when it is
+created. The full lifecycle of `atlassian_confluence_space_role` has been
+verified with a token issued with the scopes its page lists. Whether a scoped user token also
+needs the classic scope names for the operations this provider runs against
+the v1 REST API, as a service account API token does, has **not been
+verified**. If a space create, update or delete is refused with 401 or 403,
+issue a token that also carries `write:confluence-space` and
+`read:confluence-space.summary`.
 
 ```hcl
 provider "atlassian" {
@@ -149,7 +158,9 @@ provider "atlassian" {
 ```
 
 Every credential attribute falls back to an environment variable, so a block
-may be omitted entirely when its variables are set. Because the variable
+may be omitted entirely when its variables are set. `scoped_api_token` is not a
+credential and has no variable: write `basic_auth = { scoped_api_token = true }`
+even when the email and token come from the environment. Because the variable
 names are shared with other Atlassian tooling, a configuration error about
 conflicting credentials states where each value came from.
 
@@ -170,7 +181,7 @@ Optional:
 
 - `api_token` (String, Sensitive) API token created for the account at id.atlassian.com. May also be set with ATLASSIAN_API_TOKEN.
 - `email` (String) Email of the Atlassian account. May also be set with ATLASSIAN_EMAIL.
-- `scoped_api_token` (Boolean) Set to true when api_token is a scoped API token. Atlassian accepts scoped API tokens only through the api.atlassian.com gateway, so requests are sent there instead of to site_url, and the site's cloud ID is discovered from site_url. The token must carry the OAuth scopes listed for each data source and resource. Defaults to false.
+- `scoped_api_token` (Boolean) Set to true when api_token is a scoped API token. Atlassian accepts scoped API tokens only through the api.atlassian.com gateway, so requests are sent there instead of to site_url, and the site's cloud ID is discovered from site_url. The token must carry the OAuth scopes listed for each data source and resource. service_account.cloud_id does not apply: the cloud ID is always discovered. There is no environment variable for this attribute, so write basic_auth = { scoped_api_token = true } even when email and api_token come from the environment. Defaults to false.
 
 
 <a id="nestedatt--service_account"></a>

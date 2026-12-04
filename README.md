@@ -70,10 +70,11 @@ Cloud Admin types authenticate with an Atlassian organization API key:
 export ATLASSIAN_ADMIN_API_KEY="..."
 ```
 
-Confluence types authenticate against a site in one of three ways: as a service
+Confluence types authenticate against a site in one of four ways: as a service
 account with OAuth 2.0 client credentials, as a service account with an API
-token issued to it, or as an Atlassian account over HTTP basic auth. Configure
-exactly one.
+token issued to it, or as an Atlassian account over HTTP basic auth with an
+unscoped API token or with a scoped one (`basic_auth.scoped_api_token = true`,
+which routes requests through `api.atlassian.com`). Configure exactly one.
 
 ```sh
 export ATLASSIAN_SITE_URL="https://example.atlassian.net"

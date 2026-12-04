@@ -117,9 +117,9 @@ func (c *Client) EditRequest(ctx context.Context, req *http.Request) error {
 	return nil
 }
 
-// Prefix resolves the part of every URL that precedes "/wiki". Under a
-// service account it may need one unauthenticated request to discover the
-// cloud id; the result is cached, a failure is not.
+// Prefix resolves the part of every URL that precedes "/wiki". In every
+// gateway mode it may need one unauthenticated request to discover the cloud
+// id; the result is cached, a failure is not.
 func (c *Client) Prefix(ctx context.Context) (*url.URL, error) {
 	cloudID, err := c.resolvedCloudID(ctx)
 	if err != nil {

@@ -54,7 +54,6 @@ func (d *spaceDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves one Confluence Cloud space by ID or by key. Exactly one of `id` or `key` must be set.\n\n" +
 			"## Required OAuth scopes\n\n" +
-			"When the provider authenticates as a service account, its credential must carry:\n\n" +
 			"- `read:space:confluence`\n",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

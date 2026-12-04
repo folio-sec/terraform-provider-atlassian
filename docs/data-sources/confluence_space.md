@@ -5,7 +5,6 @@ subcategory: "Confluence"
 description: |-
   Retrieves one Confluence Cloud space by ID or by key. Exactly one of id or key must be set.
   Required OAuth scopes
-  When the provider authenticates as a service account, its credential must carry:
   read:space:confluence
 ---
 
@@ -14,8 +13,6 @@ description: |-
 Retrieves one Confluence Cloud space by ID or by key. Exactly one of `id` or `key` must be set.
 
 ## Required OAuth scopes
-
-When the provider authenticates as a service account, its credential must carry:
 
 - `read:space:confluence`
 

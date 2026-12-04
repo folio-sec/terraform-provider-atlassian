@@ -304,7 +304,7 @@ func Prefix(mode AuthMode, site *url.URL, cloudID string) (*url.URL, error) {
 		return &copied, nil
 	case AuthServiceAccount, AuthServiceAccountAPIToken, AuthBasicScopedAPIToken:
 		if cloudID == "" {
-			return nil, fmt.Errorf("%s prefix requires a cloud id", mode)
+			return nil, fmt.Errorf("the api.atlassian.com gateway route requires a cloud id")
 		}
 		prefix, err := url.Parse(gatewayHost + "/ex/confluence/" + url.PathEscape(cloudID))
 		if err != nil {

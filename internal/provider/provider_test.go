@@ -183,6 +183,19 @@ func TestProviderValidateConfigShapes(t *testing.T) {
 				"service_account": map[string]any{"client_id": "id", "client_secret": "secret", "cloud_id": "a7c408f1-ec5f-410e-8f27-62dbefebe6b6"},
 			},
 		},
+		"valid basic auth with a scoped api token": {
+			values: map[string]any{
+				"site_url":   "https://example.atlassian.net",
+				"basic_auth": map[string]any{"email": "user@example.com", "api_token": "tok", "scoped_api_token": true},
+			},
+		},
+		"scoped api token flag alone passes shape validation": {
+			values: map[string]any{"basic_auth": map[string]any{"scoped_api_token": true}},
+		},
+		"scoped api token still validates the email": {
+			values:    map[string]any{"basic_auth": map[string]any{"email": "5b31ef1e7b8c14625a47e880", "api_token": "tok", "scoped_api_token": true}},
+			wantError: "Invalid email",
+		},
 		"bare host is accepted": {
 			values: map[string]any{"site_url": "example.atlassian.net"},
 		},
@@ -329,6 +342,7 @@ func TestProviderConfigureCombinations(t *testing.T) {
 		"basic auth entirely from environment, no block written": {
 			env:            map[string]string{envSiteURL: site, envEmail: "u@example.com", envAPIToken: "t"},
 			wantConfluence: true,
+			wantMode:       confluence.AuthBasic,
 		},
 		"basic auth mixing configuration and environment": {
 			values:         map[string]any{"basic_auth": map[string]any{"email": "u@example.com"}},

@@ -124,7 +124,7 @@ func (p *AtlassianProvider) Schema(_ context.Context, _ provider.SchemaRequest, 
 					// hosts, so the provider cannot pick the host by inspecting
 					// the token.
 					"scoped_api_token": schema.BoolAttribute{
-						Description: "Set to true when api_token is a scoped API token. Atlassian accepts scoped API tokens only through the api.atlassian.com gateway, so requests are sent there instead of to site_url, and the site's cloud ID is discovered from site_url. The token must carry the OAuth scopes listed for each data source and resource. Defaults to false.",
+						Description: "Set to true when api_token is a scoped API token. Atlassian accepts scoped API tokens only through the api.atlassian.com gateway, so requests are sent there instead of to site_url, and the site's cloud ID is discovered from site_url. The token must carry the OAuth scopes listed for each data source and resource. service_account.cloud_id does not apply: the cloud ID is always discovered. There is no environment variable for this attribute, so write basic_auth = { scoped_api_token = true } even when email and api_token come from the environment. Defaults to false.",
 						Optional:    true,
 					},
 				},

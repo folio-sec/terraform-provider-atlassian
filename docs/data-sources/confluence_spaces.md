@@ -5,7 +5,6 @@ subcategory: "Confluence"
 description: |-
   Returns every Confluence Cloud space matching the configured filters. Archived spaces are included unless status is used to filter them out: with no status filter, the API returns archived spaces alongside current ones. Ordering is not exposed, so the result is a set at every cardinality, including zero or one match.
   Required OAuth scopes
-  When the provider authenticates as a service account, its credential must carry:
   read:space:confluence
 ---
 
@@ -14,8 +13,6 @@ description: |-
 Returns every Confluence Cloud space matching the configured filters. **Archived spaces are included unless `status` is used to filter them out**: with no status filter, the API returns archived spaces alongside current ones. Ordering is not exposed, so the result is a set at every cardinality, including zero or one match.
 
 ## Required OAuth scopes
-
-When the provider authenticates as a service account, its credential must carry:
 
 - `read:space:confluence`
 
