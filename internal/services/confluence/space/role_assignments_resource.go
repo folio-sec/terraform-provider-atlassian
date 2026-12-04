@@ -69,6 +69,8 @@ func (r *roleAssignmentsResource) Schema(_ context.Context, _ resource.SchemaReq
 			"~> **Keep the provider's own path into the space.** A credential that reaches the space only through an assignment, " +
 			"such as a service account that is a product admin and enters through `ACCESS_CLASS` `all-product-admins`, " +
 			"can lose access when that assignment is removed. Later refreshes then fail until an administrator restores it.\n\n" +
+			"When the spaces come from `atlassian_confluence_spaces`, a space the credential cannot view is not listed and so is not managed. " +
+			"Personal spaces created with no default access that reaches the credential are one such case.\n\n" +
 			"Creating the resource takes over the assignments the space already has. Destroying it removes it from state only and leaves every assignment in place, " +
 			"because removing them all would leave the space without an administrator. " +
 			"Custom access, which grants individual permissions without a role, is not managed and is not removed; " +

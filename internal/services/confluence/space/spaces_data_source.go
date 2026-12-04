@@ -67,7 +67,9 @@ func (d *spacesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 		MarkdownDescription: "Returns every Confluence Cloud space matching the configured filters. " +
 			"**Archived spaces are included unless `status` is used to filter them out**: with no status filter, " +
 			"the API returns archived spaces alongside current ones. " +
-			"Ordering is not exposed, so the result is a set at every cardinality, including zero or one match.\n\n" +
+			"Ordering is not exposed, so the result is a set at every cardinality, including zero or one match. " +
+			"As the API documents, only spaces the provider's credential can view are returned: " +
+			"a personal space with no assignment that reaches the credential is missing from the result.\n\n" +
 			"## Required OAuth scopes\n\n" +
 			"- `read:space:confluence`\n",
 		Attributes: map[string]schema.Attribute{
