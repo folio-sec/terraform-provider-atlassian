@@ -516,8 +516,8 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 	if got := len(p.DataSources(context.Background())); got != 12 {
 		t.Fatalf("DataSources() length = %d, want 12", got)
 	}
-	if got := len(p.Resources(context.Background())); got != 11 {
-		t.Fatalf("Resources() length = %d, want 11", got)
+	if got := len(p.Resources(context.Background())); got != 12 {
+		t.Fatalf("Resources() length = %d, want 12", got)
 	}
 	resourceNames := map[string]bool{}
 	for _, constructor := range p.Resources(context.Background()) {
