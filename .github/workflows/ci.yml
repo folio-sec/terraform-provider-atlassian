@@ -55,7 +55,7 @@ jobs:
       - run: go mod download
       - run: make generate/api-client
       - name: Check generated API client is up to date
-        # Every generated client, including files the generator newly created.
+        # Covers every generated client, including newly created files.
         run: |
           changes="$(git status --porcelain -- ':(glob)internal/client/**/generated/**')"
           if [ -n "$changes" ]; then
