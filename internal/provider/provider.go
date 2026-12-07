@@ -9,6 +9,7 @@ import (
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence"
+	apiaccessservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/admin/api_access"
 	datasecuritypolicyservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/admin/control/data_security_policy"
 	organizationservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/admin/organization"
 	organizationpolicyservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/admin/organization/policy"
@@ -282,6 +283,8 @@ func (p *AtlassianProvider) DataSources(_ context.Context) []func() datasource.D
 		spaceservice.NewPermissionAssignmentsDataSource,
 		spaceservice.NewRoleDataSource,
 		spaceservice.NewRolesDataSource,
+		apiaccessservice.NewServiceAccountDataSource,
+		apiaccessservice.NewServiceAccountsDataSource,
 	}
 }
 

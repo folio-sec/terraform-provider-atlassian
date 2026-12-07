@@ -62,11 +62,11 @@ func TestNew(t *testing.T) {
 			if err != nil {
 				t.Fatalf("New() error = %v", err)
 			}
-			if gotAdmin := got.Admin != nil && got.Control != nil && got.Organization != nil; gotAdmin != tt.wantAdmin {
+			if gotAdmin := got.Admin != nil && got.Control != nil && got.Organization != nil && got.APIAccess != nil; gotAdmin != tt.wantAdmin {
 				t.Errorf("Admin family configured = %v, want %v", gotAdmin, tt.wantAdmin)
 			}
-			if !tt.wantAdmin && (got.Admin != nil || got.Control != nil || got.Organization != nil) {
-				t.Error("Admin family partially configured; all three must be nil together")
+			if !tt.wantAdmin && (got.Admin != nil || got.Control != nil || got.Organization != nil || got.APIAccess != nil) {
+				t.Error("Admin family partially configured; all four must be nil together")
 			}
 			if gotConfluence := got.Confluence != nil; gotConfluence != tt.wantConfluence {
 				t.Errorf("Confluence family configured = %v, want %v", gotConfluence, tt.wantConfluence)

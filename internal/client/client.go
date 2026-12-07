@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin"
+	apiaccess "github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/api_access"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/control"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/organization"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence"
@@ -16,8 +17,8 @@ import (
 // is left nil on the resulting Client and the data sources and resources that
 // need it report that in their own Configure.
 type Config struct {
-	// AdminAPIKey authenticates the Cloud Admin API families (Organization
-	// and Admin Control). Empty leaves those families unconfigured.
+	// AdminAPIKey authenticates the Cloud Admin API families (Organization,
+	// Admin Control, and API Access). Empty leaves those families unconfigured.
 	AdminAPIKey string
 	// Confluence configures the Confluence Cloud family. Nil leaves it
 	// unconfigured.
@@ -29,6 +30,7 @@ type Config struct {
 // field may be nil when that family was not configured.
 type Client struct {
 	Admin        *admin.Client
+	APIAccess    *apiaccess.Service
 	Control      *control.Service
 	Organization *organization.Service
 	Confluence   *confluence.Client
@@ -61,7 +63,11 @@ func New(config Config) (*Client, error) {
 		if err != nil {
 			return nil, fmt.Errorf("configure Admin Control API service: %w", err)
 		}
-		result.Admin, result.Organization, result.Control = adminClient, organizationClient, controlClient
+		apiAccessClient, err := apiaccess.NewService(adminClient)
+		if err != nil {
+			return nil, fmt.Errorf("configure API Access service: %w", err)
+		}
+		result.Admin, result.Organization, result.Control, result.APIAccess = adminClient, organizationClient, controlClient, apiAccessClient
 	}
 
 	if config.Confluence != nil {
