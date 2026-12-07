@@ -11,6 +11,10 @@ output-options:
     - getTask
     - addPermissionToSpace
     - removePermission
+    - getSpaceSettings
+    - updateSpaceSettings
+    - getRetentionPeriod
+    - setRetentionPeriod
   nullable-type: true
   overlay:
     path: api/confluence/v1/overlay.yaml

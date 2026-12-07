@@ -1,0 +1,1 @@
+terraform import atlassian_confluence_space_settings.example ENG

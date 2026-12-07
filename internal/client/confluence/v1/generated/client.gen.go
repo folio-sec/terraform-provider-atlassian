@@ -243,6 +243,66 @@ func (e PermissionSubjectType) Valid() bool {
 	}
 }
 
+// Defines values for RetentionPeriodUnits.
+const (
+	CENTURIES RetentionPeriodUnits = "CENTURIES"
+	DAYS      RetentionPeriodUnits = "DAYS"
+	DECADES   RetentionPeriodUnits = "DECADES"
+	ERAS      RetentionPeriodUnits = "ERAS"
+	FOREVER   RetentionPeriodUnits = "FOREVER"
+	HALFDAYS  RetentionPeriodUnits = "HALF_DAYS"
+	HOURS     RetentionPeriodUnits = "HOURS"
+	MICROS    RetentionPeriodUnits = "MICROS"
+	MILLENNIA RetentionPeriodUnits = "MILLENNIA"
+	MILLIS    RetentionPeriodUnits = "MILLIS"
+	MINUTES   RetentionPeriodUnits = "MINUTES"
+	MONTHS    RetentionPeriodUnits = "MONTHS"
+	NANOS     RetentionPeriodUnits = "NANOS"
+	SECONDS   RetentionPeriodUnits = "SECONDS"
+	WEEKS     RetentionPeriodUnits = "WEEKS"
+	YEARS     RetentionPeriodUnits = "YEARS"
+)
+
+// Valid indicates whether the value is a known member of the RetentionPeriodUnits enum.
+func (e RetentionPeriodUnits) Valid() bool {
+	switch e {
+	case CENTURIES:
+		return true
+	case DAYS:
+		return true
+	case DECADES:
+		return true
+	case ERAS:
+		return true
+	case FOREVER:
+		return true
+	case HALFDAYS:
+		return true
+	case HOURS:
+		return true
+	case MICROS:
+		return true
+	case MILLENNIA:
+		return true
+	case MILLIS:
+		return true
+	case MINUTES:
+		return true
+	case MONTHS:
+		return true
+	case NANOS:
+		return true
+	case SECONDS:
+		return true
+	case WEEKS:
+		return true
+	case YEARS:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SpaceDescriptionRepresentation.
 const (
 	SpaceDescriptionRepresentationPlain SpaceDescriptionRepresentation = "plain"
@@ -485,16 +545,34 @@ func (e SpacePermissionV2OperationTarget) Valid() bool {
 
 // Defines values for SpaceSettingsContentMode.
 const (
-	Compact  SpaceSettingsContentMode = "compact"
-	Standard SpaceSettingsContentMode = "standard"
+	SpaceSettingsContentModeCompact  SpaceSettingsContentMode = "compact"
+	SpaceSettingsContentModeStandard SpaceSettingsContentMode = "standard"
 )
 
 // Valid indicates whether the value is a known member of the SpaceSettingsContentMode enum.
 func (e SpaceSettingsContentMode) Valid() bool {
 	switch e {
-	case Compact:
+	case SpaceSettingsContentModeCompact:
 		return true
-	case Standard:
+	case SpaceSettingsContentModeStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SpaceSettingsUpdateContentMode.
+const (
+	SpaceSettingsUpdateContentModeCompact  SpaceSettingsUpdateContentMode = "compact"
+	SpaceSettingsUpdateContentModeStandard SpaceSettingsUpdateContentMode = "standard"
+)
+
+// Valid indicates whether the value is a known member of the SpaceSettingsUpdateContentMode enum.
+func (e SpaceSettingsUpdateContentMode) Valid() bool {
+	switch e {
+	case SpaceSettingsUpdateContentModeCompact:
+		return true
+	case SpaceSettingsUpdateContentModeStandard:
 		return true
 	default:
 		return false
@@ -1110,6 +1188,18 @@ type PermissionSubject struct {
 // PermissionSubjectType defines model for PermissionSubject.Type.
 type PermissionSubjectType string
 
+// RetentionPeriod defines model for RetentionPeriod.
+type RetentionPeriod struct {
+	// Number The number of units for the retention period.
+	Number int32 `json:"number"`
+
+	// Units The unit of time that the retention period is measured in.
+	Units RetentionPeriodUnits `json:"units"`
+}
+
+// RetentionPeriodUnits The unit of time that the retention period is measured in.
+type RetentionPeriodUnits string
+
 // ScreenLookAndFeel defines model for ScreenLookAndFeel.
 type ScreenLookAndFeel struct {
 	Background           string                    `json:"background"`
@@ -1396,6 +1486,29 @@ type SpaceSettings struct {
 // When set to "compact", content is rendered more densely with smaller
 // spacing and typography.
 type SpaceSettingsContentMode string
+
+// SpaceSettingsUpdate defines model for SpaceSettingsUpdate.
+type SpaceSettingsUpdate struct {
+	// ContentMode The content rendering mode for the space. Controls spacing and typography
+	// in the editor and renderer. Valid values are "standard" and "compact".
+	// When set to "compact", content is rendered more densely with smaller
+	// spacing and typography.
+	ContentMode nullable.Nullable[SpaceSettingsUpdateContentMode] `json:"contentMode,omitempty"`
+
+	// RouteOverrideEnabled Defines whether an override for the space home should be used. This is
+	// used in conjunction with a space theme provided by an app. For
+	// example, if this property is set to true, a theme can display a page
+	// other than the space homepage when users visit the root URL for a
+	// space. This property allows apps to provide content-only theming
+	// without overriding the space home.
+	RouteOverrideEnabled *bool `json:"routeOverrideEnabled,omitempty"`
+}
+
+// SpaceSettingsUpdateContentMode The content rendering mode for the space. Controls spacing and typography
+// in the editor and renderer. Valid values are "standard" and "compact".
+// When set to "compact", content is rendered more densely with smaller
+// spacing and typography.
+type SpaceSettingsUpdateContentMode string
 
 // SpaceUpdate The properties of a space that can be updated.
 type SpaceUpdate struct {
@@ -1749,11 +1862,17 @@ type WebResourceDependencies_Uris_Js struct {
 	union json.RawMessage
 }
 
+// SetRetentionPeriodJSONRequestBody defines body for SetRetentionPeriod for application/json ContentType.
+type SetRetentionPeriodJSONRequestBody = RetentionPeriod
+
 // UpdateSpaceJSONRequestBody defines body for UpdateSpace for application/json ContentType.
 type UpdateSpaceJSONRequestBody = SpaceUpdate
 
 // AddPermissionToSpaceJSONRequestBody defines body for AddPermissionToSpace for application/json ContentType.
 type AddPermissionToSpaceJSONRequestBody = SpacePermissionRequest
+
+// UpdateSpaceSettingsJSONRequestBody defines body for UpdateSpaceSettings for application/json ContentType.
+type UpdateSpaceSettingsJSONRequestBody = SpaceSettingsUpdate
 
 // Getter for additional properties for Content. Returns the specified
 // element and whether it was found
@@ -4969,6 +5088,44 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// GetRetentionPeriod Get retention period
+	//
+	// Returns the retention period for records in the audit log. The retention
+	// period is how long an audit record is kept for, from creation date until
+	// it is deleted.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Confluence Administrator' global permission.
+	//
+	// Corresponds with GET /wiki/rest/api/audit/retention (the `GetRetentionPeriod` operationId).
+	GetRetentionPeriod(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetRetentionPeriodWithBody Set retention period
+	//
+	// Sets the retention period for records in the audit log. The retention period
+	// can be set to a maximum of 1 year.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Confluence Administrator' global permission.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+	SetRetentionPeriodWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetRetentionPeriod Set retention period
+	//
+	// Sets the retention period for records in the audit log. The retention period
+	// can be set to a maximum of 1 year.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Confluence Administrator' global permission.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+	SetRetentionPeriod(ctx context.Context, body SetRetentionPeriodJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetTask Get long-running task
 	//
 	// Returns information about an active long-running task (e.g. space export),
@@ -5072,6 +5229,108 @@ type ClientInterface interface {
 	//
 	// Corresponds with DELETE /wiki/rest/api/space/{spaceKey}/permission/{id} (the `RemovePermission` operationId).
 	RemovePermission(ctx context.Context, spaceKey string, id int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSpaceSettings Get space settings
+	//
+	// Returns the settings of a space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'View' permission for the space.
+	//
+	// Corresponds with GET /wiki/rest/api/space/{spaceKey}/settings (the `GetSpaceSettings` operationId).
+	GetSpaceSettings(ctx context.Context, spaceKey string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateSpaceSettingsWithBody Update space settings
+	//
+	// Updates the settings for a space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+	UpdateSpaceSettingsWithBody(ctx context.Context, spaceKey string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateSpaceSettings Update space settings
+	//
+	// Updates the settings for a space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+	UpdateSpaceSettings(ctx context.Context, spaceKey string, body UpdateSpaceSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// GetRetentionPeriod Get retention period
+//
+// Returns the retention period for records in the audit log. The retention
+// period is how long an audit record is kept for, from creation date until
+// it is deleted.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Confluence Administrator' global permission.
+//
+// Corresponds with GET /wiki/rest/api/audit/retention (the `GetRetentionPeriod` operationId).
+func (c *Client) GetRetentionPeriod(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRetentionPeriodRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetRetentionPeriodWithBody Set retention period
+//
+// Sets the retention period for records in the audit log. The retention period
+// can be set to a maximum of 1 year.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Confluence Administrator' global permission.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+func (c *Client) SetRetentionPeriodWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetRetentionPeriodRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetRetentionPeriod Set retention period
+//
+// Sets the retention period for records in the audit log. The retention period
+// can be set to a maximum of 1 year.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Confluence Administrator' global permission.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+func (c *Client) SetRetentionPeriod(ctx context.Context, body SetRetentionPeriodJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetRetentionPeriodRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // GetTask Get long-running task
@@ -5246,6 +5505,137 @@ func (c *Client) RemovePermission(ctx context.Context, spaceKey string, id int, 
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// GetSpaceSettings Get space settings
+//
+// Returns the settings of a space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'View' permission for the space.
+//
+// Corresponds with GET /wiki/rest/api/space/{spaceKey}/settings (the `GetSpaceSettings` operationId).
+func (c *Client) GetSpaceSettings(ctx context.Context, spaceKey string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSpaceSettingsRequest(c.Server, spaceKey)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateSpaceSettingsWithBody Update space settings
+//
+// Updates the settings for a space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+func (c *Client) UpdateSpaceSettingsWithBody(ctx context.Context, spaceKey string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateSpaceSettingsRequestWithBody(c.Server, spaceKey, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateSpaceSettings Update space settings
+//
+// Updates the settings for a space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+func (c *Client) UpdateSpaceSettings(ctx context.Context, spaceKey string, body UpdateSpaceSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateSpaceSettingsRequest(c.Server, spaceKey, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NewGetRetentionPeriodRequest constructs an http.Request for the GetRetentionPeriod method
+func NewGetRetentionPeriodRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/wiki/rest/api/audit/retention")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetRetentionPeriodRequest calls the generic SetRetentionPeriod builder with application/json body
+func NewSetRetentionPeriodRequest(server string, body SetRetentionPeriodJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetRetentionPeriodRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetRetentionPeriodRequestWithBody constructs an http.Request for the SetRetentionPeriod method, with any body, and a specified content type
+func NewSetRetentionPeriodRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/wiki/rest/api/audit/retention")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
 }
 
 // NewGetTaskRequest constructs an http.Request for the GetTask method
@@ -5451,6 +5841,87 @@ func NewRemovePermissionRequest(server string, spaceKey string, id int) (*http.R
 	return req, nil
 }
 
+// NewGetSpaceSettingsRequest constructs an http.Request for the GetSpaceSettings method
+func NewGetSpaceSettingsRequest(server string, spaceKey string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "spaceKey", spaceKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/wiki/rest/api/space/%s/settings", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateSpaceSettingsRequest calls the generic UpdateSpaceSettings builder with application/json body
+func NewUpdateSpaceSettingsRequest(server string, spaceKey string, body UpdateSpaceSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateSpaceSettingsRequestWithBody(server, spaceKey, "application/json", bodyReader)
+}
+
+// NewUpdateSpaceSettingsRequestWithBody constructs an http.Request for the UpdateSpaceSettings method, with any body, and a specified content type
+func NewUpdateSpaceSettingsRequestWithBody(server string, spaceKey string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "spaceKey", spaceKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/wiki/rest/api/space/%s/settings", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -5494,6 +5965,46 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+
+	// GetRetentionPeriodWithResponse Get retention period
+	//
+	// Returns the retention period for records in the audit log. The retention
+	// period is how long an audit record is kept for, from creation date until
+	// it is deleted.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Confluence Administrator' global permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /wiki/rest/api/audit/retention (the `GetRetentionPeriod` operationId).
+	GetRetentionPeriodWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetRetentionPeriodResponse, error)
+
+	// SetRetentionPeriodWithBodyWithResponse Set retention period
+	//
+	// Sets the retention period for records in the audit log. The retention period
+	// can be set to a maximum of 1 year.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Confluence Administrator' global permission.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+	SetRetentionPeriodWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetRetentionPeriodResponse, error)
+
+	// SetRetentionPeriodWithResponse Set retention period
+	//
+	// Sets the retention period for records in the audit log. The retention period
+	// can be set to a maximum of 1 year.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Confluence Administrator' global permission.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+	SetRetentionPeriodWithResponse(ctx context.Context, body SetRetentionPeriodJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRetentionPeriodResponse, error)
 
 	// GetTaskWithResponse Get long-running task
 	//
@@ -5604,6 +6115,124 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with DELETE /wiki/rest/api/space/{spaceKey}/permission/{id} (the `RemovePermission` operationId).
 	RemovePermissionWithResponse(ctx context.Context, spaceKey string, id int, reqEditors ...RequestEditorFn) (*RemovePermissionResponse, error)
+
+	// GetSpaceSettingsWithResponse Get space settings
+	//
+	// Returns the settings of a space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'View' permission for the space.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /wiki/rest/api/space/{spaceKey}/settings (the `GetSpaceSettings` operationId).
+	GetSpaceSettingsWithResponse(ctx context.Context, spaceKey string, reqEditors ...RequestEditorFn) (*GetSpaceSettingsResponse, error)
+
+	// UpdateSpaceSettingsWithBodyWithResponse Update space settings
+	//
+	// Updates the settings for a space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+	UpdateSpaceSettingsWithBodyWithResponse(ctx context.Context, spaceKey string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSpaceSettingsResponse, error)
+
+	// UpdateSpaceSettingsWithResponse Update space settings
+	//
+	// Updates the settings for a space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+	UpdateSpaceSettingsWithResponse(ctx context.Context, spaceKey string, body UpdateSpaceSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSpaceSettingsResponse, error)
+}
+
+type GetRetentionPeriodResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RetentionPeriod
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRetentionPeriodResponse) GetJSON200() *RetentionPeriod {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRetentionPeriodResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRetentionPeriodResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRetentionPeriodResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRetentionPeriodResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetRetentionPeriodResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RetentionPeriod
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetRetentionPeriodResponse) GetJSON200() *RetentionPeriod {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetRetentionPeriodResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetRetentionPeriodResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetRetentionPeriodResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetRetentionPeriodResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type GetTaskResponse struct {
@@ -5804,6 +6433,146 @@ func (r RemovePermissionResponse) ContentType() string {
 	return ""
 }
 
+type GetSpaceSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpaceSettings
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSpaceSettingsResponse) GetJSON200() *SpaceSettings {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSpaceSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSpaceSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSpaceSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSpaceSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateSpaceSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpaceSettings
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateSpaceSettingsResponse) GetJSON200() *SpaceSettings {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateSpaceSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateSpaceSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateSpaceSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateSpaceSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetRetentionPeriodWithResponse Get retention period
+//
+// Returns the retention period for records in the audit log. The retention
+// period is how long an audit record is kept for, from creation date until
+// it is deleted.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Confluence Administrator' global permission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /wiki/rest/api/audit/retention (the `GetRetentionPeriod` operationId).
+func (c *ClientWithResponses) GetRetentionPeriodWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetRetentionPeriodResponse, error) {
+	rsp, err := c.GetRetentionPeriod(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRetentionPeriodResponse(rsp)
+}
+
+// SetRetentionPeriodWithBodyWithResponse Set retention period
+//
+// Sets the retention period for records in the audit log. The retention period
+// can be set to a maximum of 1 year.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Confluence Administrator' global permission.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+func (c *ClientWithResponses) SetRetentionPeriodWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetRetentionPeriodResponse, error) {
+	rsp, err := c.SetRetentionPeriodWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetRetentionPeriodResponse(rsp)
+}
+
+// SetRetentionPeriodWithResponse Set retention period
+//
+// Sets the retention period for records in the audit log. The retention period
+// can be set to a maximum of 1 year.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Confluence Administrator' global permission.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /wiki/rest/api/audit/retention (the `SetRetentionPeriod` operationId).
+func (c *ClientWithResponses) SetRetentionPeriodWithResponse(ctx context.Context, body SetRetentionPeriodJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRetentionPeriodResponse, error) {
+	rsp, err := c.SetRetentionPeriod(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetRetentionPeriodResponse(rsp)
+}
+
 // GetTaskWithResponse Get long-running task
 //
 // Returns information about an active long-running task (e.g. space export),
@@ -5956,6 +6725,118 @@ func (c *ClientWithResponses) RemovePermissionWithResponse(ctx context.Context, 
 	return ParseRemovePermissionResponse(rsp)
 }
 
+// GetSpaceSettingsWithResponse Get space settings
+//
+// Returns the settings of a space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'View' permission for the space.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /wiki/rest/api/space/{spaceKey}/settings (the `GetSpaceSettings` operationId).
+func (c *ClientWithResponses) GetSpaceSettingsWithResponse(ctx context.Context, spaceKey string, reqEditors ...RequestEditorFn) (*GetSpaceSettingsResponse, error) {
+	rsp, err := c.GetSpaceSettings(ctx, spaceKey, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSpaceSettingsResponse(rsp)
+}
+
+// UpdateSpaceSettingsWithBodyWithResponse Update space settings
+//
+// Updates the settings for a space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+func (c *ClientWithResponses) UpdateSpaceSettingsWithBodyWithResponse(ctx context.Context, spaceKey string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSpaceSettingsResponse, error) {
+	rsp, err := c.UpdateSpaceSettingsWithBody(ctx, spaceKey, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateSpaceSettingsResponse(rsp)
+}
+
+// UpdateSpaceSettingsWithResponse Update space settings
+//
+// Updates the settings for a space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /wiki/rest/api/space/{spaceKey}/settings (the `UpdateSpaceSettings` operationId).
+func (c *ClientWithResponses) UpdateSpaceSettingsWithResponse(ctx context.Context, spaceKey string, body UpdateSpaceSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSpaceSettingsResponse, error) {
+	rsp, err := c.UpdateSpaceSettings(ctx, spaceKey, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateSpaceSettingsResponse(rsp)
+}
+
+// ParseGetRetentionPeriodResponse parses an HTTP response from a GetRetentionPeriodWithResponse call
+func ParseGetRetentionPeriodResponse(rsp *http.Response) (*GetRetentionPeriodResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRetentionPeriodResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RetentionPeriod
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSetRetentionPeriodResponse parses an HTTP response from a SetRetentionPeriodWithResponse call
+func ParseSetRetentionPeriodResponse(rsp *http.Response) (*SetRetentionPeriodResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetRetentionPeriodResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RetentionPeriod
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseGetTaskResponse parses an HTTP response from a GetTaskWithResponse call
 func ParseGetTaskResponse(rsp *http.Response) (*GetTaskResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6101,6 +6982,70 @@ func ParseRemovePermissionResponse(rsp *http.Response) (*RemovePermissionRespons
 	response := &RemovePermissionResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetSpaceSettingsResponse parses an HTTP response from a GetSpaceSettingsWithResponse call
+func ParseGetSpaceSettingsResponse(rsp *http.Response) (*GetSpaceSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSpaceSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpaceSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateSpaceSettingsResponse parses an HTTP response from a UpdateSpaceSettingsWithResponse call
+func ParseUpdateSpaceSettingsResponse(rsp *http.Response) (*UpdateSpaceSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateSpaceSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpaceSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
 	}
 
 	return response, nil

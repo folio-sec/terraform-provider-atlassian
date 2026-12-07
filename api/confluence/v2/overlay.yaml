@@ -86,6 +86,53 @@ actions:
     description: Treat the role-write space id as a string.
     update:
       type: string
+  # The space-default classification and space-property operations name the
+  # same space id, and SpaceProperty.id is a string in the response schema,
+  # while their path parameters are published as integer.
+  - target: "$.paths['/spaces/{id}/classification-level/default'].get.parameters[?(@.name=='id')].schema"
+    description: Treat the default-classification space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{id}/classification-level/default'].put.parameters[?(@.name=='id')].schema"
+    description: Treat the default-classification space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{id}/classification-level/default'].delete.parameters[?(@.name=='id')].schema"
+    description: Treat the default-classification space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties'].get.parameters[?(@.name=='space-id')].schema"
+    description: Treat the space-property space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties'].post.parameters[?(@.name=='space-id')].schema"
+    description: Treat the space-property space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties/{property-id}'].get.parameters[?(@.name=='space-id')].schema"
+    description: Treat the space-property space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties/{property-id}'].get.parameters[?(@.name=='property-id')].schema"
+    description: Treat the space property id as the string SpaceProperty.id returns.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties/{property-id}'].put.parameters[?(@.name=='space-id')].schema"
+    description: Treat the space-property space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties/{property-id}'].put.parameters[?(@.name=='property-id')].schema"
+    description: Treat the space property id as the string SpaceProperty.id returns.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties/{property-id}'].delete.parameters[?(@.name=='space-id')].schema"
+    description: Treat the space-property space id as a string.
+    update:
+      type: string
+  - target: "$.paths['/spaces/{space-id}/properties/{property-id}'].delete.parameters[?(@.name=='property-id')].schema"
+    description: Treat the space property id as the string SpaceProperty.id returns.
+    update:
+      type: string
   # Space role ids are opaque strings everywhere else in this API, including
   # SpaceRole.id and the update/delete path parameters. The published read
   # path alone calls the same identifier an integer.

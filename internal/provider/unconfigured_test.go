@@ -70,7 +70,12 @@ var (
 		"atlassian_organization_user_organization_role_assignment": true,
 		"atlassian_organization_user_role_assignment":              true,
 	}
-	noClientDelete = map[string]bool{"atlassian_confluence_space_role_assignments": true}
+	noClientDelete = map[string]bool{
+		"atlassian_confluence_space_role_assignments": true,
+		// Confluence cannot reset these settings, so Delete only forgets them.
+		"atlassian_confluence_space_settings":         true,
+		"atlassian_confluence_audit_retention_period": true,
+	}
 )
 
 // clientImportIDs holds a valid import ID for each resource whose ImportState

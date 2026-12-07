@@ -17,6 +17,72 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for ClassificationLevelColor.
+const (
+	BLUE    ClassificationLevelColor = "BLUE"
+	GREEN   ClassificationLevelColor = "GREEN"
+	GREY    ClassificationLevelColor = "GREY"
+	LIME    ClassificationLevelColor = "LIME"
+	NAVY    ClassificationLevelColor = "NAVY"
+	ORANGE  ClassificationLevelColor = "ORANGE"
+	PURPLE  ClassificationLevelColor = "PURPLE"
+	RED     ClassificationLevelColor = "RED"
+	REDBOLD ClassificationLevelColor = "RED_BOLD"
+	TEAL    ClassificationLevelColor = "TEAL"
+	YELLOW  ClassificationLevelColor = "YELLOW"
+)
+
+// Valid indicates whether the value is a known member of the ClassificationLevelColor enum.
+func (e ClassificationLevelColor) Valid() bool {
+	switch e {
+	case BLUE:
+		return true
+	case GREEN:
+		return true
+	case GREY:
+		return true
+	case LIME:
+		return true
+	case NAVY:
+		return true
+	case ORANGE:
+		return true
+	case PURPLE:
+		return true
+	case RED:
+		return true
+	case REDBOLD:
+		return true
+	case TEAL:
+		return true
+	case YELLOW:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClassificationLevelStatus.
+const (
+	ARCHIVED  ClassificationLevelStatus = "ARCHIVED"
+	DRAFT     ClassificationLevelStatus = "DRAFT"
+	PUBLISHED ClassificationLevelStatus = "PUBLISHED"
+)
+
+// Valid indicates whether the value is a known member of the ClassificationLevelStatus enum.
+func (e ClassificationLevelStatus) Valid() bool {
+	switch e {
+	case ARCHIVED:
+		return true
+	case DRAFT:
+		return true
+	case PUBLISHED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PrincipalType.
 const (
 	ACCESSCLASS PrincipalType = "ACCESS_CLASS"
@@ -377,6 +443,34 @@ type BodyType struct {
 	Value *string `json:"value,omitempty"`
 }
 
+// ClassificationLevel A unit of [data classification](https://support.atlassian.com/security-and-access-policies/docs/what-is-data-classification/) defined by an organiation.
+// A classification level may be associated with specific storage and handling requirements or expectations.
+type ClassificationLevel struct {
+	Color *ClassificationLevelColor `json:"color,omitempty"`
+
+	// Description The description of the classification level object.
+	Description *string `json:"description,omitempty"`
+
+	// Guideline The guideline of the classification level object.
+	Guideline *string `json:"guideline,omitempty"`
+
+	// Id The ID of the classification level.
+	Id *string `json:"id,omitempty"`
+
+	// Name The name of the classification level object.
+	Name *string `json:"name,omitempty"`
+
+	// Order The order of the classification level object.
+	Order  *float32                   `json:"order,omitempty"`
+	Status *ClassificationLevelStatus `json:"status,omitempty"`
+}
+
+// ClassificationLevelColor defines model for ClassificationLevelColor.
+type ClassificationLevelColor string
+
+// ClassificationLevelStatus defines model for ClassificationLevelStatus.
+type ClassificationLevelStatus string
+
 // DeleteSpaceRoleResult defines model for DeleteSpaceRoleResult.
 type DeleteSpaceRoleResult struct {
 	// TaskId Id of the task that updates the role's space permissions.
@@ -574,6 +668,33 @@ type SpaceProperty struct {
 	} `json:"version,omitempty"`
 }
 
+// SpacePropertyCreateRequest defines model for SpacePropertyCreateRequest.
+type SpacePropertyCreateRequest struct {
+	// Key Key of the space property
+	Key *string `json:"key,omitempty"`
+
+	// Value Value of the space property.
+	Value interface{} `json:"value,omitempty"`
+}
+
+// SpacePropertyUpdateRequest defines model for SpacePropertyUpdateRequest.
+type SpacePropertyUpdateRequest struct {
+	// Key Key of the space property
+	Key *string `json:"key,omitempty"`
+
+	// Value Value of the space property.
+	Value interface{} `json:"value,omitempty"`
+
+	// Version New version number and associated message
+	Version *struct {
+		// Message Message to be associated with the new version.
+		Message *string `json:"message,omitempty"`
+
+		// Number Version number of the new version. Should be 1 more than the current version number.
+		Number *int32 `json:"number,omitempty"`
+	} `json:"version,omitempty"`
+}
+
 // SpaceRole defines model for SpaceRole.
 type SpaceRole struct {
 	// Description The description for the space role’s usage.
@@ -733,6 +854,12 @@ type SpaceCreateRequest struct {
 
 	// TemplateKey The key of the template to use.
 	TemplateKey *string `json:"templateKey,omitempty"`
+}
+
+// SpaceDefaultClassificationLevelUpdateRequest defines model for SpaceDefaultClassificationLevelUpdateRequest.
+type SpaceDefaultClassificationLevelUpdateRequest struct {
+	// Id The ID of the classification level.
+	Id string `json:"id"`
 }
 
 // GetAvailableSpaceRolesParams defines parameters for GetAvailableSpaceRoles.
@@ -902,6 +1029,12 @@ type GetSpaceByIdParams struct {
 	IncludeLabels *bool `form:"include-labels,omitempty" json:"include-labels,omitempty"`
 }
 
+// PutSpaceDefaultClassificationLevelJSONBody defines parameters for PutSpaceDefaultClassificationLevel.
+type PutSpaceDefaultClassificationLevelJSONBody struct {
+	// Id The ID of the classification level.
+	Id string `json:"id"`
+}
+
 // GetSpacePermissionsAssignmentsParams defines parameters for GetSpacePermissionsAssignments.
 type GetSpacePermissionsAssignmentsParams struct {
 	// Cursor Used for pagination, this opaque cursor will be returned in the `next` URL in the `Link` response header. Use the relative URL in the `Link` header to retrieve the `next` set of results.
@@ -941,6 +1074,18 @@ type SetSpaceRoleAssignmentsJSONBody = []struct {
 	RoleId *string `json:"roleId,omitempty"`
 }
 
+// GetSpacePropertiesParams defines parameters for GetSpaceProperties.
+type GetSpacePropertiesParams struct {
+	// Key The key of the space property to retrieve. This should be used when a user knows the key of their property, but needs to retrieve the id for use in other methods.
+	Key *string `form:"key,omitempty" json:"key,omitempty"`
+
+	// Cursor Used for pagination, this opaque cursor will be returned in the `next` URL in the `Link` response header. Use the relative URL in the `Link` header to retrieve the `next` set of results.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Maximum number of pages per result to return. If more results exist, use the `Link` header to retrieve a relative URL that will return the next set of results.
+	Limit *int32 `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CreateSpaceRoleJSONRequestBody defines body for CreateSpaceRole for application/json ContentType.
 type CreateSpaceRoleJSONRequestBody CreateSpaceRoleJSONBody
 
@@ -950,8 +1095,17 @@ type UpdateSpaceRoleJSONRequestBody UpdateSpaceRoleJSONBody
 // CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
 type CreateSpaceJSONRequestBody CreateSpaceJSONBody
 
+// PutSpaceDefaultClassificationLevelJSONRequestBody defines body for PutSpaceDefaultClassificationLevel for application/json ContentType.
+type PutSpaceDefaultClassificationLevelJSONRequestBody PutSpaceDefaultClassificationLevelJSONBody
+
 // SetSpaceRoleAssignmentsJSONRequestBody defines body for SetSpaceRoleAssignments for application/json ContentType.
 type SetSpaceRoleAssignmentsJSONRequestBody = SetSpaceRoleAssignmentsJSONBody
+
+// CreateSpacePropertyJSONRequestBody defines body for CreateSpaceProperty for application/json ContentType.
+type CreateSpacePropertyJSONRequestBody = SpacePropertyCreateRequest
+
+// UpdateSpacePropertyByIdJSONRequestBody defines body for UpdateSpacePropertyById for application/json ContentType.
+type UpdateSpacePropertyByIdJSONRequestBody = SpacePropertyUpdateRequest
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -1026,6 +1180,17 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// GetClassificationLevels Get list of classification levels
+	//
+	// Returns a list of [classification levels](https://developer.atlassian.com/cloud/admin/dlp/rest/intro/#Classification%20level)
+	// available.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission).
+	//
+	// Corresponds with GET /classification-levels (the `GetClassificationLevels` operationId).
+	GetClassificationLevels(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAvailableSpaceRoles Get available space roles
 	//
@@ -1169,6 +1334,54 @@ type ClientInterface interface {
 	// Corresponds with GET /spaces/{id} (the `GetSpaceById` operationId).
 	GetSpaceById(ctx context.Context, id string, params *GetSpaceByIdParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteSpaceDefaultClassificationLevel Delete space default classification level
+	//
+	// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Corresponds with DELETE /spaces/{id}/classification-level/default (the `DeleteSpaceDefaultClassificationLevel` operationId).
+	DeleteSpaceDefaultClassificationLevel(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSpaceDefaultClassificationLevel Get space default classification level
+	//
+	// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and permission to view the space.
+	//
+	// Corresponds with GET /spaces/{id}/classification-level/default (the `GetSpaceDefaultClassificationLevel` operationId).
+	GetSpaceDefaultClassificationLevel(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutSpaceDefaultClassificationLevelWithBody Update space default classification level
+	//
+	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+	PutSpaceDefaultClassificationLevelWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutSpaceDefaultClassificationLevel Update space default classification level
+	//
+	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+	PutSpaceDefaultClassificationLevel(ctx context.Context, id string, body PutSpaceDefaultClassificationLevelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetSpacePermissionsAssignments Get space permissions assignments
 	//
 	// Returns space permission assignments for a specific space.
@@ -1220,6 +1433,107 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /spaces/{id}/role-assignments (the `SetSpaceRoleAssignments` operationId).
 	SetSpaceRoleAssignments(ctx context.Context, id string, body SetSpaceRoleAssignmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSpaceProperties Get space properties in space
+	//
+	// Returns all properties for the given space. Space properties are a key-value storage associated with a space.
+	// The limit parameter specifies the maximum number of results returned in a single response. Use the `link` response header
+	// to paginate through additional results.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+	//
+	// Corresponds with GET /spaces/{space-id}/properties (the `GetSpaceProperties` operationId).
+	GetSpaceProperties(ctx context.Context, spaceId string, params *GetSpacePropertiesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSpacePropertyWithBody Create space property in space
+	//
+	// Creates a new space property.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+	CreateSpacePropertyWithBody(ctx context.Context, spaceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSpaceProperty Create space property in space
+	//
+	// Creates a new space property.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+	CreateSpaceProperty(ctx context.Context, spaceId string, body CreateSpacePropertyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSpacePropertyById Delete space property by id
+	//
+	// Deletes a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Corresponds with DELETE /spaces/{space-id}/properties/{property-id} (the `DeleteSpacePropertyById` operationId).
+	DeleteSpacePropertyById(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSpacePropertyById Get space property by id
+	//
+	// Retrieve a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+	//
+	// Corresponds with GET /spaces/{space-id}/properties/{property-id} (the `GetSpacePropertyById` operationId).
+	GetSpacePropertyById(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateSpacePropertyByIdWithBody Update space property by id
+	//
+	// Update a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+	UpdateSpacePropertyByIdWithBody(ctx context.Context, spaceId string, propertyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateSpacePropertyById Update space property by id
+	//
+	// Update a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+	UpdateSpacePropertyById(ctx context.Context, spaceId string, propertyId string, body UpdateSpacePropertyByIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// GetClassificationLevels Get list of classification levels
+//
+// Returns a list of [classification levels](https://developer.atlassian.com/cloud/admin/dlp/rest/intro/#Classification%20level)
+// available.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission).
+//
+// Corresponds with GET /classification-levels (the `GetClassificationLevels` operationId).
+func (c *Client) GetClassificationLevels(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetClassificationLevelsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // GetAvailableSpaceRoles Get available space roles
@@ -1474,6 +1788,94 @@ func (c *Client) GetSpaceById(ctx context.Context, id string, params *GetSpaceBy
 	return c.Client.Do(req)
 }
 
+// DeleteSpaceDefaultClassificationLevel Delete space default classification level
+//
+// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Corresponds with DELETE /spaces/{id}/classification-level/default (the `DeleteSpaceDefaultClassificationLevel` operationId).
+func (c *Client) DeleteSpaceDefaultClassificationLevel(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSpaceDefaultClassificationLevelRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSpaceDefaultClassificationLevel Get space default classification level
+//
+// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and permission to view the space.
+//
+// Corresponds with GET /spaces/{id}/classification-level/default (the `GetSpaceDefaultClassificationLevel` operationId).
+func (c *Client) GetSpaceDefaultClassificationLevel(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSpaceDefaultClassificationLevelRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutSpaceDefaultClassificationLevelWithBody Update space default classification level
+//
+// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+func (c *Client) PutSpaceDefaultClassificationLevelWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutSpaceDefaultClassificationLevelRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutSpaceDefaultClassificationLevel Update space default classification level
+//
+// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+func (c *Client) PutSpaceDefaultClassificationLevel(ctx context.Context, id string, body PutSpaceDefaultClassificationLevelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutSpaceDefaultClassificationLevelRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetSpacePermissionsAssignments Get space permissions assignments
 //
 // Returns space permission assignments for a specific space.
@@ -1564,6 +1966,183 @@ func (c *Client) SetSpaceRoleAssignments(ctx context.Context, id string, body Se
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// GetSpaceProperties Get space properties in space
+//
+// Returns all properties for the given space. Space properties are a key-value storage associated with a space.
+// The limit parameter specifies the maximum number of results returned in a single response. Use the `link` response header
+// to paginate through additional results.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+//
+// Corresponds with GET /spaces/{space-id}/properties (the `GetSpaceProperties` operationId).
+func (c *Client) GetSpaceProperties(ctx context.Context, spaceId string, params *GetSpacePropertiesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSpacePropertiesRequest(c.Server, spaceId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSpacePropertyWithBody Create space property in space
+//
+// Creates a new space property.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+func (c *Client) CreateSpacePropertyWithBody(ctx context.Context, spaceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSpacePropertyRequestWithBody(c.Server, spaceId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSpaceProperty Create space property in space
+//
+// Creates a new space property.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+func (c *Client) CreateSpaceProperty(ctx context.Context, spaceId string, body CreateSpacePropertyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSpacePropertyRequest(c.Server, spaceId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteSpacePropertyById Delete space property by id
+//
+// Deletes a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Corresponds with DELETE /spaces/{space-id}/properties/{property-id} (the `DeleteSpacePropertyById` operationId).
+func (c *Client) DeleteSpacePropertyById(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSpacePropertyByIdRequest(c.Server, spaceId, propertyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSpacePropertyById Get space property by id
+//
+// Retrieve a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+//
+// Corresponds with GET /spaces/{space-id}/properties/{property-id} (the `GetSpacePropertyById` operationId).
+func (c *Client) GetSpacePropertyById(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSpacePropertyByIdRequest(c.Server, spaceId, propertyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateSpacePropertyByIdWithBody Update space property by id
+//
+// Update a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+func (c *Client) UpdateSpacePropertyByIdWithBody(ctx context.Context, spaceId string, propertyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateSpacePropertyByIdRequestWithBody(c.Server, spaceId, propertyId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateSpacePropertyById Update space property by id
+//
+// Update a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+func (c *Client) UpdateSpacePropertyById(ctx context.Context, spaceId string, propertyId string, body UpdateSpacePropertyByIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateSpacePropertyByIdRequest(c.Server, spaceId, propertyId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NewGetClassificationLevelsRequest constructs an http.Request for the GetClassificationLevels method
+func NewGetClassificationLevelsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/classification-levels")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewGetAvailableSpaceRolesRequest constructs an http.Request for the GetAvailableSpaceRoles method
@@ -2194,6 +2773,121 @@ func NewGetSpaceByIdRequest(server string, id string, params *GetSpaceByIdParams
 	return req, nil
 }
 
+// NewDeleteSpaceDefaultClassificationLevelRequest constructs an http.Request for the DeleteSpaceDefaultClassificationLevel method
+func NewDeleteSpaceDefaultClassificationLevelRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/classification-level/default", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetSpaceDefaultClassificationLevelRequest constructs an http.Request for the GetSpaceDefaultClassificationLevel method
+func NewGetSpaceDefaultClassificationLevelRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/classification-level/default", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutSpaceDefaultClassificationLevelRequest calls the generic PutSpaceDefaultClassificationLevel builder with application/json body
+func NewPutSpaceDefaultClassificationLevelRequest(server string, id string, body PutSpaceDefaultClassificationLevelJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutSpaceDefaultClassificationLevelRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewPutSpaceDefaultClassificationLevelRequestWithBody constructs an http.Request for the PutSpaceDefaultClassificationLevel method, with any body, and a specified content type
+func NewPutSpaceDefaultClassificationLevelRequestWithBody(server string, id string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/classification-level/default", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetSpacePermissionsAssignmentsRequest constructs an http.Request for the GetSpacePermissionsAssignments method
 func NewGetSpacePermissionsAssignmentsRequest(server string, id string, params *GetSpacePermissionsAssignmentsParams) (*http.Request, error) {
 	var err error
@@ -2435,6 +3129,274 @@ func NewSetSpaceRoleAssignmentsRequestWithBody(server string, id string, content
 	return req, nil
 }
 
+// NewGetSpacePropertiesRequest constructs an http.Request for the GetSpaceProperties method
+func NewGetSpacePropertiesRequest(server string, spaceId string, params *GetSpacePropertiesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "space-id", spaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/properties", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Key != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "key", *params.Key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateSpacePropertyRequest calls the generic CreateSpaceProperty builder with application/json body
+func NewCreateSpacePropertyRequest(server string, spaceId string, body CreateSpacePropertyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateSpacePropertyRequestWithBody(server, spaceId, "application/json", bodyReader)
+}
+
+// NewCreateSpacePropertyRequestWithBody constructs an http.Request for the CreateSpaceProperty method, with any body, and a specified content type
+func NewCreateSpacePropertyRequestWithBody(server string, spaceId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "space-id", spaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/properties", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteSpacePropertyByIdRequest constructs an http.Request for the DeleteSpacePropertyById method
+func NewDeleteSpacePropertyByIdRequest(server string, spaceId string, propertyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "space-id", spaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "property-id", propertyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/properties/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetSpacePropertyByIdRequest constructs an http.Request for the GetSpacePropertyById method
+func NewGetSpacePropertyByIdRequest(server string, spaceId string, propertyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "space-id", spaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "property-id", propertyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/properties/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateSpacePropertyByIdRequest calls the generic UpdateSpacePropertyById builder with application/json body
+func NewUpdateSpacePropertyByIdRequest(server string, spaceId string, propertyId string, body UpdateSpacePropertyByIdJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateSpacePropertyByIdRequestWithBody(server, spaceId, propertyId, "application/json", bodyReader)
+}
+
+// NewUpdateSpacePropertyByIdRequestWithBody constructs an http.Request for the UpdateSpacePropertyById method, with any body, and a specified content type
+func NewUpdateSpacePropertyByIdRequestWithBody(server string, spaceId string, propertyId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "space-id", spaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "property-id", propertyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spaces/%s/properties/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -2478,6 +3440,19 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+
+	// GetClassificationLevelsWithResponse Get list of classification levels
+	//
+	// Returns a list of [classification levels](https://developer.atlassian.com/cloud/admin/dlp/rest/intro/#Classification%20level)
+	// available.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /classification-levels (the `GetClassificationLevels` operationId).
+	GetClassificationLevelsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClassificationLevelsResponse, error)
 
 	// GetAvailableSpaceRolesWithResponse Get available space roles
 	//
@@ -2631,6 +3606,58 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /spaces/{id} (the `GetSpaceById` operationId).
 	GetSpaceByIdWithResponse(ctx context.Context, id string, params *GetSpaceByIdParams, reqEditors ...RequestEditorFn) (*GetSpaceByIdResponse, error)
 
+	// DeleteSpaceDefaultClassificationLevelWithResponse Delete space default classification level
+	//
+	// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /spaces/{id}/classification-level/default (the `DeleteSpaceDefaultClassificationLevel` operationId).
+	DeleteSpaceDefaultClassificationLevelWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteSpaceDefaultClassificationLevelResponse, error)
+
+	// GetSpaceDefaultClassificationLevelWithResponse Get space default classification level
+	//
+	// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and permission to view the space.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /spaces/{id}/classification-level/default (the `GetSpaceDefaultClassificationLevel` operationId).
+	GetSpaceDefaultClassificationLevelWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetSpaceDefaultClassificationLevelResponse, error)
+
+	// PutSpaceDefaultClassificationLevelWithBodyWithResponse Update space default classification level
+	//
+	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+	PutSpaceDefaultClassificationLevelWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutSpaceDefaultClassificationLevelResponse, error)
+
+	// PutSpaceDefaultClassificationLevelWithResponse Update space default classification level
+	//
+	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+	// for a specific space.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+	PutSpaceDefaultClassificationLevelWithResponse(ctx context.Context, id string, body PutSpaceDefaultClassificationLevelJSONRequestBody, reqEditors ...RequestEditorFn) (*PutSpaceDefaultClassificationLevelResponse, error)
+
 	// GetSpacePermissionsAssignmentsWithResponse Get space permissions assignments
 	//
 	// Returns space permission assignments for a specific space.
@@ -2686,6 +3713,133 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /spaces/{id}/role-assignments (the `SetSpaceRoleAssignments` operationId).
 	SetSpaceRoleAssignmentsWithResponse(ctx context.Context, id string, body SetSpaceRoleAssignmentsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpaceRoleAssignmentsResponse, error)
+
+	// GetSpacePropertiesWithResponse Get space properties in space
+	//
+	// Returns all properties for the given space. Space properties are a key-value storage associated with a space.
+	// The limit parameter specifies the maximum number of results returned in a single response. Use the `link` response header
+	// to paginate through additional results.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /spaces/{space-id}/properties (the `GetSpaceProperties` operationId).
+	GetSpacePropertiesWithResponse(ctx context.Context, spaceId string, params *GetSpacePropertiesParams, reqEditors ...RequestEditorFn) (*GetSpacePropertiesResponse, error)
+
+	// CreateSpacePropertyWithBodyWithResponse Create space property in space
+	//
+	// Creates a new space property.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+	CreateSpacePropertyWithBodyWithResponse(ctx context.Context, spaceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSpacePropertyResponse, error)
+
+	// CreateSpacePropertyWithResponse Create space property in space
+	//
+	// Creates a new space property.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+	CreateSpacePropertyWithResponse(ctx context.Context, spaceId string, body CreateSpacePropertyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSpacePropertyResponse, error)
+
+	// DeleteSpacePropertyByIdWithResponse Delete space property by id
+	//
+	// Deletes a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /spaces/{space-id}/properties/{property-id} (the `DeleteSpacePropertyById` operationId).
+	DeleteSpacePropertyByIdWithResponse(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*DeleteSpacePropertyByIdResponse, error)
+
+	// GetSpacePropertyByIdWithResponse Get space property by id
+	//
+	// Retrieve a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /spaces/{space-id}/properties/{property-id} (the `GetSpacePropertyById` operationId).
+	GetSpacePropertyByIdWithResponse(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*GetSpacePropertyByIdResponse, error)
+
+	// UpdateSpacePropertyByIdWithBodyWithResponse Update space property by id
+	//
+	// Update a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+	UpdateSpacePropertyByIdWithBodyWithResponse(ctx context.Context, spaceId string, propertyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSpacePropertyByIdResponse, error)
+
+	// UpdateSpacePropertyByIdWithResponse Update space property by id
+	//
+	// Update a space property by its id.
+	//
+	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+	UpdateSpacePropertyByIdWithResponse(ctx context.Context, spaceId string, propertyId string, body UpdateSpacePropertyByIdJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSpacePropertyByIdResponse, error)
+}
+
+type GetClassificationLevelsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]ClassificationLevel
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetClassificationLevelsResponse) GetJSON200() *[]ClassificationLevel {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetClassificationLevelsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetClassificationLevelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetClassificationLevelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetClassificationLevelsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type GetAvailableSpaceRolesResponse struct {
@@ -3279,6 +4433,115 @@ func (r GetSpaceByIdResponse) ContentType() string {
 	return ""
 }
 
+type DeleteSpaceDefaultClassificationLevelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteSpaceDefaultClassificationLevelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSpaceDefaultClassificationLevelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSpaceDefaultClassificationLevelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSpaceDefaultClassificationLevelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSpaceDefaultClassificationLevelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ClassificationLevel
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSpaceDefaultClassificationLevelResponse) GetJSON200() *ClassificationLevel {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSpaceDefaultClassificationLevelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSpaceDefaultClassificationLevelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSpaceDefaultClassificationLevelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSpaceDefaultClassificationLevelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutSpaceDefaultClassificationLevelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r PutSpaceDefaultClassificationLevelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutSpaceDefaultClassificationLevelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutSpaceDefaultClassificationLevelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutSpaceDefaultClassificationLevelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetSpacePermissionsAssignmentsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -3418,6 +4681,250 @@ func (r SetSpaceRoleAssignmentsResponse) ContentType() string {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
+}
+
+// GetSpacePropertiesResponse200Headers the declared response headers of an HTTP 200 response for GetSpaceProperties
+type GetSpacePropertiesResponse200Headers struct {
+	Link *string
+}
+
+type GetSpacePropertiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		UnderscoreLinks *MultiEntityLinks `json:"_links,omitempty"`
+		Results         *[]SpaceProperty  `json:"results,omitempty"`
+	}
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetSpacePropertiesResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSpacePropertiesResponse) GetJSON200() *struct {
+	UnderscoreLinks *MultiEntityLinks `json:"_links,omitempty"`
+	Results         *[]SpaceProperty  `json:"results,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSpacePropertiesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSpacePropertiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSpacePropertiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSpacePropertiesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateSpacePropertyResponse201Headers the declared response headers of an HTTP 201 response for CreateSpaceProperty
+type CreateSpacePropertyResponse201Headers struct {
+	Location *string
+}
+
+type CreateSpacePropertyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *SpaceProperty
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateSpacePropertyResponse201Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateSpacePropertyResponse) GetJSON201() *SpaceProperty {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateSpacePropertyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateSpacePropertyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateSpacePropertyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateSpacePropertyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteSpacePropertyByIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteSpacePropertyByIdResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSpacePropertyByIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSpacePropertyByIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSpacePropertyByIdResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSpacePropertyByIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpaceProperty
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSpacePropertyByIdResponse) GetJSON200() *SpaceProperty {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSpacePropertyByIdResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSpacePropertyByIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSpacePropertyByIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSpacePropertyByIdResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// UpdateSpacePropertyByIdResponse200Headers the declared response headers of an HTTP 200 response for UpdateSpacePropertyById
+type UpdateSpacePropertyByIdResponse200Headers struct {
+	Location *string
+}
+
+type UpdateSpacePropertyByIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpaceProperty
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *UpdateSpacePropertyByIdResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateSpacePropertyByIdResponse) GetJSON200() *SpaceProperty {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateSpacePropertyByIdResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateSpacePropertyByIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateSpacePropertyByIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateSpacePropertyByIdResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetClassificationLevelsWithResponse Get list of classification levels
+//
+// Returns a list of [classification levels](https://developer.atlassian.com/cloud/admin/dlp/rest/intro/#Classification%20level)
+// available.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /classification-levels (the `GetClassificationLevels` operationId).
+func (c *ClientWithResponses) GetClassificationLevelsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClassificationLevelsResponse, error) {
+	rsp, err := c.GetClassificationLevels(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetClassificationLevelsResponse(rsp)
 }
 
 // GetAvailableSpaceRolesWithResponse Get available space roles
@@ -3638,6 +5145,82 @@ func (c *ClientWithResponses) GetSpaceByIdWithResponse(ctx context.Context, id s
 	return ParseGetSpaceByIdResponse(rsp)
 }
 
+// DeleteSpaceDefaultClassificationLevelWithResponse Delete space default classification level
+//
+// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /spaces/{id}/classification-level/default (the `DeleteSpaceDefaultClassificationLevel` operationId).
+func (c *ClientWithResponses) DeleteSpaceDefaultClassificationLevelWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteSpaceDefaultClassificationLevelResponse, error) {
+	rsp, err := c.DeleteSpaceDefaultClassificationLevel(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSpaceDefaultClassificationLevelResponse(rsp)
+}
+
+// GetSpaceDefaultClassificationLevelWithResponse Get space default classification level
+//
+// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and permission to view the space.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /spaces/{id}/classification-level/default (the `GetSpaceDefaultClassificationLevel` operationId).
+func (c *ClientWithResponses) GetSpaceDefaultClassificationLevelWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetSpaceDefaultClassificationLevelResponse, error) {
+	rsp, err := c.GetSpaceDefaultClassificationLevel(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSpaceDefaultClassificationLevelResponse(rsp)
+}
+
+// PutSpaceDefaultClassificationLevelWithBodyWithResponse Update space default classification level
+//
+// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+func (c *ClientWithResponses) PutSpaceDefaultClassificationLevelWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutSpaceDefaultClassificationLevelResponse, error) {
+	rsp, err := c.PutSpaceDefaultClassificationLevelWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutSpaceDefaultClassificationLevelResponse(rsp)
+}
+
+// PutSpaceDefaultClassificationLevelWithResponse Update space default classification level
+//
+// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
+// for a specific space.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /spaces/{id}/classification-level/default (the `PutSpaceDefaultClassificationLevel` operationId).
+func (c *ClientWithResponses) PutSpaceDefaultClassificationLevelWithResponse(ctx context.Context, id string, body PutSpaceDefaultClassificationLevelJSONRequestBody, reqEditors ...RequestEditorFn) (*PutSpaceDefaultClassificationLevelResponse, error) {
+	rsp, err := c.PutSpaceDefaultClassificationLevel(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutSpaceDefaultClassificationLevelResponse(rsp)
+}
+
 // GetSpacePermissionsAssignmentsWithResponse Get space permissions assignments
 //
 // Returns space permission assignments for a specific space.
@@ -3716,6 +5299,169 @@ func (c *ClientWithResponses) SetSpaceRoleAssignmentsWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseSetSpaceRoleAssignmentsResponse(rsp)
+}
+
+// GetSpacePropertiesWithResponse Get space properties in space
+//
+// Returns all properties for the given space. Space properties are a key-value storage associated with a space.
+// The limit parameter specifies the maximum number of results returned in a single response. Use the `link` response header
+// to paginate through additional results.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /spaces/{space-id}/properties (the `GetSpaceProperties` operationId).
+func (c *ClientWithResponses) GetSpacePropertiesWithResponse(ctx context.Context, spaceId string, params *GetSpacePropertiesParams, reqEditors ...RequestEditorFn) (*GetSpacePropertiesResponse, error) {
+	rsp, err := c.GetSpaceProperties(ctx, spaceId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSpacePropertiesResponse(rsp)
+}
+
+// CreateSpacePropertyWithBodyWithResponse Create space property in space
+//
+// Creates a new space property.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+func (c *ClientWithResponses) CreateSpacePropertyWithBodyWithResponse(ctx context.Context, spaceId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSpacePropertyResponse, error) {
+	rsp, err := c.CreateSpacePropertyWithBody(ctx, spaceId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSpacePropertyResponse(rsp)
+}
+
+// CreateSpacePropertyWithResponse Create space property in space
+//
+// Creates a new space property.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /spaces/{space-id}/properties (the `CreateSpaceProperty` operationId).
+func (c *ClientWithResponses) CreateSpacePropertyWithResponse(ctx context.Context, spaceId string, body CreateSpacePropertyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSpacePropertyResponse, error) {
+	rsp, err := c.CreateSpaceProperty(ctx, spaceId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSpacePropertyResponse(rsp)
+}
+
+// DeleteSpacePropertyByIdWithResponse Delete space property by id
+//
+// Deletes a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /spaces/{space-id}/properties/{property-id} (the `DeleteSpacePropertyById` operationId).
+func (c *ClientWithResponses) DeleteSpacePropertyByIdWithResponse(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*DeleteSpacePropertyByIdResponse, error) {
+	rsp, err := c.DeleteSpacePropertyById(ctx, spaceId, propertyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSpacePropertyByIdResponse(rsp)
+}
+
+// GetSpacePropertyByIdWithResponse Get space property by id
+//
+// Retrieve a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'View' permission for the space.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /spaces/{space-id}/properties/{property-id} (the `GetSpacePropertyById` operationId).
+func (c *ClientWithResponses) GetSpacePropertyByIdWithResponse(ctx context.Context, spaceId string, propertyId string, reqEditors ...RequestEditorFn) (*GetSpacePropertyByIdResponse, error) {
+	rsp, err := c.GetSpacePropertyById(ctx, spaceId, propertyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSpacePropertyByIdResponse(rsp)
+}
+
+// UpdateSpacePropertyByIdWithBodyWithResponse Update space property by id
+//
+// Update a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+func (c *ClientWithResponses) UpdateSpacePropertyByIdWithBodyWithResponse(ctx context.Context, spaceId string, propertyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSpacePropertyByIdResponse, error) {
+	rsp, err := c.UpdateSpacePropertyByIdWithBody(ctx, spaceId, propertyId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateSpacePropertyByIdResponse(rsp)
+}
+
+// UpdateSpacePropertyByIdWithResponse Update space property by id
+//
+// Update a space property by its id.
+//
+// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
+// Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /spaces/{space-id}/properties/{property-id} (the `UpdateSpacePropertyById` operationId).
+func (c *ClientWithResponses) UpdateSpacePropertyByIdWithResponse(ctx context.Context, spaceId string, propertyId string, body UpdateSpacePropertyByIdJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSpacePropertyByIdResponse, error) {
+	rsp, err := c.UpdateSpacePropertyById(ctx, spaceId, propertyId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateSpacePropertyByIdResponse(rsp)
+}
+
+// ParseGetClassificationLevelsResponse parses an HTTP response from a GetClassificationLevelsWithResponse call
+func ParseGetClassificationLevelsResponse(rsp *http.Response) (*GetClassificationLevelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetClassificationLevelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []ClassificationLevel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
 }
 
 // ParseGetAvailableSpaceRolesResponse parses an HTTP response from a GetAvailableSpaceRolesWithResponse call
@@ -4139,6 +5885,73 @@ func ParseGetSpaceByIdResponse(rsp *http.Response) (*GetSpaceByIdResponse, error
 	return response, nil
 }
 
+// ParseDeleteSpaceDefaultClassificationLevelResponse parses an HTTP response from a DeleteSpaceDefaultClassificationLevelWithResponse call
+func ParseDeleteSpaceDefaultClassificationLevelResponse(rsp *http.Response) (*DeleteSpaceDefaultClassificationLevelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSpaceDefaultClassificationLevelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetSpaceDefaultClassificationLevelResponse parses an HTTP response from a GetSpaceDefaultClassificationLevelWithResponse call
+func ParseGetSpaceDefaultClassificationLevelResponse(rsp *http.Response) (*GetSpaceDefaultClassificationLevelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSpaceDefaultClassificationLevelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ClassificationLevel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePutSpaceDefaultClassificationLevelResponse parses an HTTP response from a PutSpaceDefaultClassificationLevelWithResponse call
+func ParsePutSpaceDefaultClassificationLevelResponse(rsp *http.Response) (*PutSpaceDefaultClassificationLevelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutSpaceDefaultClassificationLevelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseGetSpacePermissionsAssignmentsResponse parses an HTTP response from a GetSpacePermissionsAssignmentsWithResponse call
 func ParseGetSpacePermissionsAssignmentsResponse(rsp *http.Response) (*GetSpacePermissionsAssignmentsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -4251,6 +6064,204 @@ func ParseSetSpaceRoleAssignmentsResponse(rsp *http.Response) (*SetSpaceRoleAssi
 	case rsp.StatusCode == 413:
 		break // No content-type
 
+	}
+
+	return response, nil
+}
+
+// ParseGetSpacePropertiesResponse parses an HTTP response from a GetSpacePropertiesWithResponse call
+func ParseGetSpacePropertiesResponse(rsp *http.Response) (*GetSpacePropertiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSpacePropertiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			UnderscoreLinks *MultiEntityLinks `json:"_links,omitempty"`
+			Results         *[]SpaceProperty  `json:"results,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetSpacePropertiesResponse200Headers
+		if values := rsp.Header.Values("Link"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Link", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Link = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateSpacePropertyResponse parses an HTTP response from a CreateSpacePropertyWithResponse call
+func ParseCreateSpacePropertyResponse(rsp *http.Response) (*CreateSpacePropertyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateSpacePropertyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SpaceProperty
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateSpacePropertyResponse201Headers
+		if values := rsp.Header.Values("location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteSpacePropertyByIdResponse parses an HTTP response from a DeleteSpacePropertyByIdWithResponse call
+func ParseDeleteSpacePropertyByIdResponse(rsp *http.Response) (*DeleteSpacePropertyByIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSpacePropertyByIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetSpacePropertyByIdResponse parses an HTTP response from a GetSpacePropertyByIdWithResponse call
+func ParseGetSpacePropertyByIdResponse(rsp *http.Response) (*GetSpacePropertyByIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSpacePropertyByIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpaceProperty
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateSpacePropertyByIdResponse parses an HTTP response from a UpdateSpacePropertyByIdWithResponse call
+func ParseUpdateSpacePropertyByIdResponse(rsp *http.Response) (*UpdateSpacePropertyByIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateSpacePropertyByIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpaceProperty
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers UpdateSpacePropertyByIdResponse200Headers
+		if values := rsp.Header.Values("location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil

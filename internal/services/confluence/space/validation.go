@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -73,3 +74,8 @@ func parsePrincipalImport[Identity any](
 	resp.Diagnostics.Append(validate(*identity)...)
 	return !resp.Diagnostics.HasError()
 }
+
+// numericIDValidator validates a v2 space or space property id, which the API
+// returns as a string of digits. Import identities are checked against the
+// same pattern.
+var numericIDValidator = stringvalidator.RegexMatches(numericIDPattern, "must be a numeric string")
