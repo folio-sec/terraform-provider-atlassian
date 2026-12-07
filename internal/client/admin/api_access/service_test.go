@@ -129,6 +129,7 @@ func TestListServiceAccountsRejectsIncompleteResponses(t *testing.T) {
 		{name: "empty object", body: `{}`, want: "without links"},
 		{name: "null body", body: `null`, want: "without links"},
 		{name: "item without id", body: `{"links":{},"items":[{"atlassianId":"","id":"","displayName":"a","status":"active"}],"total":1}`, want: "without id"},
+		{name: "duplicate id", body: `{"links":{},"items":[` + account + `,` + account + `],"total":2}`, want: "more than once"},
 		{name: "not an object", body: `[]`, want: "decode"},
 	}
 	for _, tt := range tests {

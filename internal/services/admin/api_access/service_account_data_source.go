@@ -92,19 +92,13 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }
 
+// findServiceAccount relies on the client having rejected a list that repeats
+// an ID, so the first match is the only one.
 func findServiceAccount(accounts []generated.ServiceAccount, id string) (generated.ServiceAccount, error) {
-	var matches []generated.ServiceAccount
 	for _, account := range accounts {
 		if account.Id == id {
-			matches = append(matches, account)
+			return account, nil
 		}
 	}
-	switch len(matches) {
-	case 0:
-		return generated.ServiceAccount{}, fmt.Errorf("no service account with ID %q exists in the organization", id)
-	case 1:
-		return matches[0], nil
-	default:
-		return generated.ServiceAccount{}, fmt.Errorf("API returned %d service accounts with ID %q", len(matches), id)
-	}
+	return generated.ServiceAccount{}, fmt.Errorf("no service account with ID %q exists in the organization", id)
 }

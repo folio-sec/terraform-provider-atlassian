@@ -166,7 +166,6 @@ func TestServiceAccountDataSourceRead(t *testing.T) {
 
 func TestServiceAccountDataSourceReadErrors(t *testing.T) {
 	t.Parallel()
-	duplicated := append(testAccounts(), testAccounts()[0])
 	tests := []struct {
 		name    string
 		service *fakeService
@@ -174,7 +173,6 @@ func TestServiceAccountDataSourceReadErrors(t *testing.T) {
 		want    string
 	}{
 		{name: "unknown id", service: &fakeService{accounts: testAccounts()}, id: "712020:missing", want: "no service account"},
-		{name: "duplicate id", service: &fakeService{accounts: duplicated}, id: "712020:one", want: "2 service accounts"},
 		{name: "list error", service: &fakeService{err: errors.New("boom")}, id: "712020:one", want: "boom"},
 	}
 	for _, tt := range tests {

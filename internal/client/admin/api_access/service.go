@@ -98,10 +98,15 @@ func (s *Service) ListServiceAccounts(ctx context.Context, organizationID string
 	if page.Total != len(page.Items) {
 		return nil, fmt.Errorf("API reported %d service accounts but returned %d", page.Total, len(page.Items))
 	}
+	seen := make(map[string]bool, len(page.Items))
 	for _, account := range page.Items {
 		if strings.TrimSpace(account.Id) == "" {
 			return nil, fmt.Errorf("API returned a service account without id")
 		}
+		if seen[account.Id] {
+			return nil, fmt.Errorf("API returned service account %q more than once", account.Id)
+		}
+		seen[account.Id] = true
 	}
 	if page.Items == nil {
 		page.Items = []generated.ServiceAccount{}
