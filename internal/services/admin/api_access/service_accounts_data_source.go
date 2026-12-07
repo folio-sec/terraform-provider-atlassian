@@ -18,6 +18,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+// pagingLimitation is part of both descriptions because both data sources read
+// the whole list, so both fail the same way.
+const pagingLimitation = " The provider does not follow pagination for this API: if the response announces another page, or its total disagrees with the accounts it returns, the read fails rather than returning a partial list."
+
 const requiredScopes = "\n\n## Required OAuth scopes\n\n- `read:service-accounts:admin`\n"
 
 type serviceAccountsService interface {
@@ -139,7 +143,7 @@ func (d *serviceAccountsDataSource) Metadata(_ context.Context, req datasource.M
 
 func (d *serviceAccountsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned." + requiredScopes,
+		MarkdownDescription: "Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned." + pagingLimitation + requiredScopes,
 		Attributes: map[string]schema.Attribute{
 			"organization_id": organizationIDAttribute,
 			"service_accounts": schema.SetNestedAttribute{

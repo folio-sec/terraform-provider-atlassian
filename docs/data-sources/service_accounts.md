@@ -3,14 +3,14 @@
 page_title: "atlassian_service_accounts Data Source - atlassian"
 subcategory: "API Access"
 description: |-
-  Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned.
+  Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned. The provider does not follow pagination for this API: if the response announces another page, or its total disagrees with the accounts it returns, the read fails rather than returning a partial list.
   Required OAuth scopes
   read:service-accounts:admin
 ---
 
 # atlassian_service_accounts (Data Source)
 
-Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned.
+Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned. The provider does not follow pagination for this API: if the response announces another page, or its total disagrees with the accounts it returns, the read fails rather than returning a partial list.
 
 ## Required OAuth scopes
 

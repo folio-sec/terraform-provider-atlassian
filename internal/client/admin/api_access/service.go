@@ -108,8 +108,5 @@ func (s *Service) ListServiceAccounts(ctx context.Context, organizationID string
 		}
 		seen[account.Id] = true
 	}
-	if page.Items == nil {
-		page.Items = []generated.ServiceAccount{}
-	}
 	return page.Items, nil
 }

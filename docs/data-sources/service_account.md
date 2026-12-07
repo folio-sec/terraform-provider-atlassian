@@ -3,14 +3,14 @@
 page_title: "atlassian_service_account Data Source - atlassian"
 subcategory: "API Access"
 description: |-
-  Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error.
+  Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error. The API has no single-account read, so the account is found in the organization's service account list. The provider does not follow pagination for this API: if the response announces another page, or its total disagrees with the accounts it returns, the read fails rather than returning a partial list.
   Required OAuth scopes
   read:service-accounts:admin
 ---
 
 # atlassian_service_account (Data Source)
 
-Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error.
+Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error. The API has no single-account read, so the account is found in the organization's service account list. The provider does not follow pagination for this API: if the response announces another page, or its total disagrees with the accounts it returns, the read fails rather than returning a partial list.
 
 ## Required OAuth scopes
 

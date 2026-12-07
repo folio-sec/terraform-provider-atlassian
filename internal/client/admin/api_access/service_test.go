@@ -45,16 +45,18 @@ func response(request *http.Request, status int, body string) *http.Response {
 	}
 }
 
-// listJSON is shaped like the response measured on 2026-09-24: links is an
-// empty object on the last page and items carry no description or createdById.
+// listJSON follows the measured response: links is an empty object on the
+// last page, items carry no description or createdById, and status is
+// capitalized. The second item drops the optional fields, which measured items
+// always carried, only to cover how absent fields decode.
 const listJSON = `{
 	"links": {},
 	"items": [
 		{"atlassianId": "712020:aaaaaaaa-0000-0000-0000-000000000001", "id": "712020:aaaaaaaa-0000-0000-0000-000000000001",
 		 "email": "automation@serviceaccount.atlassian.com", "displayName": "automation", "picture": null,
-		 "container": "ari:cloud:platform::org/org-1", "updatedAt": 1764642980899, "status": "active"},
+		 "container": "ari:cloud:platform::org/org-1", "updatedAt": 1764642980899, "status": "Active"},
 		{"atlassianId": "712020:aaaaaaaa-0000-0000-0000-000000000002", "id": "712020:aaaaaaaa-0000-0000-0000-000000000002",
-		 "displayName": "automation", "status": "active"}
+		 "displayName": "automation", "status": "Active"}
 	],
 	"total": 2
 }`
@@ -114,7 +116,7 @@ func TestListServiceAccountsEmpty(t *testing.T) {
 
 func TestListServiceAccountsRejectsIncompleteResponses(t *testing.T) {
 	t.Parallel()
-	account := `{"atlassianId":"712020:a","id":"712020:a","displayName":"a","status":"active"}`
+	account := `{"atlassianId":"712020:a","id":"712020:a","displayName":"a","status":"Active"}`
 	tests := []struct {
 		name string
 		body string
@@ -128,7 +130,7 @@ func TestListServiceAccountsRejectsIncompleteResponses(t *testing.T) {
 		{name: "missing links", body: `{"items":[],"total":0}`, want: "without links"},
 		{name: "empty object", body: `{}`, want: "without links"},
 		{name: "null body", body: `null`, want: "without links"},
-		{name: "item without id", body: `{"links":{},"items":[{"atlassianId":"","id":"","displayName":"a","status":"active"}],"total":1}`, want: "without id"},
+		{name: "item without id", body: `{"links":{},"items":[{"atlassianId":"","id":"","displayName":"a","status":"Active"}],"total":1}`, want: "without id"},
 		{name: "duplicate id", body: `{"links":{},"items":[` + account + `,` + account + `],"total":2}`, want: "more than once"},
 		{name: "not an object", body: `[]`, want: "decode"},
 	}

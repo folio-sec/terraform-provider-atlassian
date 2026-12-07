@@ -37,7 +37,7 @@ func testAccounts() []generated.ServiceAccount {
 			DisplayName: "automation",
 			Picture:     nullable.NewNullableWithValue("https://avatar.test/one.png"),
 			Container:   pointer("ari:cloud:platform::org/org-1"),
-			Status:      "active",
+			Status:      "Active",
 		},
 		{
 			// Same display name as above: names are not unique.
@@ -45,7 +45,7 @@ func testAccounts() []generated.ServiceAccount {
 			Id:          "712020:two",
 			DisplayName: "automation",
 			Picture:     nullable.NewNullNullable[string](),
-			Status:      "active",
+			Status:      "Active",
 		},
 	}
 }
@@ -101,7 +101,7 @@ func TestServiceAccountsDataSourceRead(t *testing.T) {
 	}
 	one, two := byID["712020:one"], byID["712020:two"]
 	if one.Email.ValueString() != "one@serviceaccount.atlassian.com" || one.Picture.ValueString() != "https://avatar.test/one.png" ||
-		one.Container.ValueString() != "ari:cloud:platform::org/org-1" || one.Status.ValueString() != "active" {
+		one.Container.ValueString() != "ari:cloud:platform::org/org-1" || one.Status.ValueString() != "Active" {
 		t.Errorf("first account = %#v", one)
 	}
 	if !two.Email.IsNull() || !two.Picture.IsNull() || !two.Container.IsNull() {

@@ -46,7 +46,7 @@ func (d *serviceAccountDataSource) Schema(_ context.Context, _ datasource.Schema
 		Validators:  []validator.String{validation.NonBlank},
 	}
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error." + requiredScopes,
+		MarkdownDescription: "Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error. The API has no single-account read, so the account is found in the organization's service account list." + pagingLimitation + requiredScopes,
 		Attributes:          attributes,
 	}
 }

@@ -29,6 +29,11 @@ jobs:
             specification_url: https://dac-static.atlassian.com/cloud/admin/control/swagger.v3.json
             specification_path: api/admin/control/upstream.json
             generate_target: generate/api-client/control
+          - name: API Access
+            slug: api-access
+            specification_url: https://dac-static.atlassian.com/cloud/admin/api-access/swagger.v3.json
+            specification_path: api/admin/api_access/upstream.json
+            generate_target: generate/api-client/api-access
           - name: Confluence v2
             slug: confluence-v2
             specification_url: https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json
