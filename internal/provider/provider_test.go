@@ -513,8 +513,8 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 	t.Parallel()
 
 	p := New("test")()
-	if got := len(p.DataSources(context.Background())); got != 12 {
-		t.Fatalf("DataSources() length = %d, want 12", got)
+	if got := len(p.DataSources(context.Background())); got != 14 {
+		t.Fatalf("DataSources() length = %d, want 14", got)
 	}
 	if got := len(p.Resources(context.Background())); got != 12 {
 		t.Fatalf("Resources() length = %d, want 12", got)
@@ -561,7 +561,7 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 		constructor().Metadata(context.Background(), datasource.MetadataRequest{ProviderTypeName: "atlassian"}, &response)
 		dataSourceNames[response.TypeName] = true
 	}
-	for _, name := range []string{"atlassian_organization_policy", "atlassian_organization_policies", "atlassian_organization_group", "atlassian_organization_groups", "atlassian_organization_user", "atlassian_organization_users", "atlassian_organization_workspaces", "atlassian_confluence_space", "atlassian_confluence_spaces", "atlassian_confluence_space_permission_assignments", "atlassian_confluence_space_role", "atlassian_confluence_space_roles"} {
+	for _, name := range []string{"atlassian_organization_policy", "atlassian_organization_policies", "atlassian_organization_group", "atlassian_organization_groups", "atlassian_organization_user", "atlassian_organization_users", "atlassian_organization_workspaces", "atlassian_confluence_space", "atlassian_confluence_spaces", "atlassian_confluence_space_permission_assignments", "atlassian_confluence_space_role", "atlassian_confluence_space_roles", "atlassian_service_account", "atlassian_service_accounts"} {
 		if !dataSourceNames[name] {
 			t.Errorf("data source %q is not registered", name)
 		}
