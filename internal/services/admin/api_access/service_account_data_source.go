@@ -26,7 +26,6 @@ type serviceAccountDataSourceModel struct {
 	DisplayName      types.String `tfsdk:"display_name"`
 	Picture          types.String `tfsdk:"picture"`
 	Container        types.String `tfsdk:"container"`
-	UpdatedAt        types.Int64  `tfsdk:"updated_at"`
 	Status           types.String `tfsdk:"status"`
 }
 
@@ -86,7 +85,6 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	config.DisplayName = model.DisplayName
 	config.Picture = model.Picture
 	config.Container = model.Container
-	config.UpdatedAt = model.UpdatedAt
 	config.Status = model.Status
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }

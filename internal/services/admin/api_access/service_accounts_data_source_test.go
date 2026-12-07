@@ -37,7 +37,6 @@ func testAccounts() []generated.ServiceAccount {
 			DisplayName: "automation",
 			Picture:     nullable.NewNullableWithValue("https://avatar.test/one.png"),
 			Container:   pointer("ari:cloud:platform::org/org-1"),
-			UpdatedAt:   pointer(int64(1764642980899)),
 			Status:      "active",
 		},
 		{
@@ -102,10 +101,10 @@ func TestServiceAccountsDataSourceRead(t *testing.T) {
 	}
 	one, two := byID["712020:one"], byID["712020:two"]
 	if one.Email.ValueString() != "one@serviceaccount.atlassian.com" || one.Picture.ValueString() != "https://avatar.test/one.png" ||
-		one.Container.ValueString() != "ari:cloud:platform::org/org-1" || one.UpdatedAt.ValueInt64() != 1764642980899 || one.Status.ValueString() != "active" {
+		one.Container.ValueString() != "ari:cloud:platform::org/org-1" || one.Status.ValueString() != "active" {
 		t.Errorf("first account = %#v", one)
 	}
-	if !two.Email.IsNull() || !two.Picture.IsNull() || !two.Container.IsNull() || !two.UpdatedAt.IsNull() {
+	if !two.Email.IsNull() || !two.Picture.IsNull() || !two.Container.IsNull() {
 		t.Errorf("second account = %#v, want absent fields null", two)
 	}
 }
@@ -146,7 +145,6 @@ func singularModel(id string) serviceAccountDataSourceModel {
 		DisplayName:      types.StringUnknown(),
 		Picture:          types.StringUnknown(),
 		Container:        types.StringUnknown(),
-		UpdatedAt:        types.Int64Unknown(),
 		Status:           types.StringUnknown(),
 	}
 }
@@ -161,7 +159,7 @@ func TestServiceAccountDataSourceRead(t *testing.T) {
 	if result.ID.ValueString() != "712020:two" || result.ServiceAccountID.ValueString() != "712020:two" || result.DisplayName.ValueString() != "automation" {
 		t.Errorf("result = %#v", result)
 	}
-	if !result.Email.IsNull() || !result.Picture.IsNull() || !result.UpdatedAt.IsNull() {
+	if !result.Email.IsNull() || !result.Picture.IsNull() {
 		t.Errorf("result = %#v, want absent fields null", result)
 	}
 }

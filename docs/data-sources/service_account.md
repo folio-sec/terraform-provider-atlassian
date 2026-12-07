@@ -41,4 +41,3 @@ data "atlassian_service_account" "automation" {
 - `id` (String) Data source ID, equal to the service account ID.
 - `picture` (String) URL of the service account's avatar image.
 - `status` (String) Status of the service account.
-- `updated_at` (Number) When the service account was last updated, in milliseconds since the Unix epoch.

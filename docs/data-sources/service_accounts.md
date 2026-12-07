@@ -46,4 +46,3 @@ Read-Only:
 - `id` (String) Service account ID, which is also its Atlassian account ID.
 - `picture` (String) URL of the service account's avatar image.
 - `status` (String) Status of the service account.
-- `updated_at` (Number) When the service account was last updated, in milliseconds since the Unix epoch.

@@ -31,14 +31,17 @@ type serviceAccountsService interface {
 // and createdById are declared by the specification but were absent from every
 // listed item measured on 2026-09-24 (description is returned only by the
 // update operation), so exposing them would publish attributes that are always
-// null.
+// null. updatedAt is declared as the time the account was last updated, but on
+// 2026-12-07 every read returned the current time (two reads in one plan
+// differed by milliseconds, and repeated plans tracked the wall clock), so it
+// is not exposed: it would change on every refresh and say nothing about the
+// account.
 type serviceAccountModel struct {
 	ID          types.String `tfsdk:"id"`
 	Email       types.String `tfsdk:"email"`
 	DisplayName types.String `tfsdk:"display_name"`
 	Picture     types.String `tfsdk:"picture"`
 	Container   types.String `tfsdk:"container"`
-	UpdatedAt   types.Int64  `tfsdk:"updated_at"`
 	Status      types.String `tfsdk:"status"`
 }
 
@@ -48,7 +51,6 @@ var serviceAccountAttributeTypes = map[string]attr.Type{
 	"display_name": types.StringType,
 	"picture":      types.StringType,
 	"container":    types.StringType,
-	"updated_at":   types.Int64Type,
 	"status":       types.StringType,
 }
 
@@ -62,7 +64,6 @@ func serviceAccountAttributes(idDescription string) map[string]schema.Attribute 
 		"display_name": computedString("Display name of the service account. Display names are not unique within an organization."),
 		"picture":      computedString("URL of the service account's avatar image."),
 		"container":    computedString("ARI of the organization the service account belongs to, such as ari:cloud:platform::org/<organization-id>."),
-		"updated_at":   schema.Int64Attribute{Description: "When the service account was last updated, in milliseconds since the Unix epoch.", Computed: true},
 		"status":       computedString("Status of the service account."),
 	}
 }
@@ -74,7 +75,6 @@ func newServiceAccountModel(account generated.ServiceAccount) serviceAccountMode
 		DisplayName: types.StringValue(account.DisplayName),
 		Picture:     types.StringNull(),
 		Container:   types.StringPointerValue(account.Container),
-		UpdatedAt:   types.Int64PointerValue(account.UpdatedAt),
 		Status:      types.StringValue(account.Status),
 	}
 	if picture, err := account.Picture.Get(); err == nil {
@@ -180,7 +180,6 @@ func serviceAccountsSet(accounts []generated.ServiceAccount) (types.Set, diag.Di
 			"display_name": model.DisplayName,
 			"picture":      model.Picture,
 			"container":    model.Container,
-			"updated_at":   model.UpdatedAt,
 			"status":       model.Status,
 		})
 		diags.Append(objectDiags...)
