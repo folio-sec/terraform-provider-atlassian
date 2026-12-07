@@ -5244,8 +5244,10 @@ type ClientInterface interface {
 	//
 	// Updates the settings for a space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -5256,8 +5258,10 @@ type ClientInterface interface {
 	//
 	// Updates the settings for a space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -5531,8 +5535,10 @@ func (c *Client) GetSpaceSettings(ctx context.Context, spaceKey string, reqEdito
 //
 // Updates the settings for a space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes any type of body and a specified content type.
 //
@@ -5553,8 +5559,10 @@ func (c *Client) UpdateSpaceSettingsWithBody(ctx context.Context, spaceKey strin
 //
 // Updates the settings for a space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -6132,8 +6140,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Updates the settings for a space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -6144,8 +6154,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Updates the settings for a space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -6747,8 +6759,10 @@ func (c *ClientWithResponses) GetSpaceSettingsWithResponse(ctx context.Context, 
 //
 // Updates the settings for a space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -6765,8 +6779,10 @@ func (c *ClientWithResponses) UpdateSpaceSettingsWithBodyWithResponse(ctx contex
 //
 // Updates the settings for a space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
