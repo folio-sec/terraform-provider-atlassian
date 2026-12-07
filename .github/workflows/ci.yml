@@ -55,9 +55,15 @@ jobs:
       - run: go mod download
       - run: make generate/api-client
       - name: Check generated API client is up to date
+        # Every generated client, including files the generator newly created.
         run: |
-          git diff --exit-code -- internal/client/admin/control/generated internal/client/admin/organization/generated || \
-            (echo "::error::Generated API client is out of date. Run 'make generate/api-client' and commit the changes." && exit 1)
+          changes="$(git status --porcelain -- ':(glob)internal/client/**/generated/**')"
+          if [ -n "$changes" ]; then
+            printf '%s\n' "$changes"
+            git diff -- ':(glob)internal/client/**/generated/**'
+            echo "::error::Generated API client is out of date. Run 'make generate/api-client' and commit the changes."
+            exit 1
+          fi
       - run: make build
       - run: make test TESTARGS="-race -cover"
       - run: make fmt
