@@ -25,10 +25,12 @@ var (
 	_ resource.ResourceWithImportState = &systemOperationRoleConfigurationResource{}
 )
 
-// systemOperationValidators holds the ConfluenceSystemOperation enum.
+// systemOperationValidators holds the ConfluenceSystemOperation enum except
+// FALLBACK_ROLE. The configurations query did not list FALLBACK_ROLE on a live
+// site, so a write to it could not be confirmed by a read.
 var systemOperationValidators = []validator.String{stringvalidator.OneOf(
 	"COMPANY_HUB_ADMIN", "COMPANY_HUB_VIEWER", "DEFAULT_GUEST_ASSIGNMENT", "ECOSYSTEM_APP_WRITE",
-	"FALLBACK_ROLE", "RECOVER_SPACE", "SPACE_OWNER",
+	"RECOVER_SPACE", "SPACE_OWNER",
 )}
 
 type systemOperationRoleConfigurationResource struct{ client *Service }
@@ -59,7 +61,7 @@ func (r *systemOperationRoleConfigurationResource) Schema(_ context.Context, _ r
 			apiNote + "Destroying the resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role." + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"system_operation": schema.StringAttribute{
-				Description: "System operation, one of `COMPANY_HUB_ADMIN`, `COMPANY_HUB_VIEWER`, `DEFAULT_GUEST_ASSIGNMENT`, `ECOSYSTEM_APP_WRITE`, `FALLBACK_ROLE`, `RECOVER_SPACE`, or `SPACE_OWNER`.",
+				Description: "System operation, one of `COMPANY_HUB_ADMIN`, `COMPANY_HUB_VIEWER`, `DEFAULT_GUEST_ASSIGNMENT`, `ECOSYSTEM_APP_WRITE`, `RECOVER_SPACE`, or `SPACE_OWNER`.",
 				Required:    true, Validators: systemOperationValidators,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},

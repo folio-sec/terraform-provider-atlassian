@@ -57,7 +57,9 @@ type DefaultSpaceRoleAssignment struct {
 // principalTypes maps the SpaceRolePrincipal implementations to the
 // RoleAssignmentPrincipalType values the mutations take. The response names
 // the principal kind only through __typename. SpaceRoleGuestPrincipal has no
-// counterpart in the input enum, so it is reported as GUEST.
+// counterpart in the input enum, so it is reported as GUEST, and a type not
+// listed here is reported by its __typename rather than failing the whole
+// list, which every default role resource reads.
 var principalTypes = map[string]string{
 	"SpaceRoleAccessClassPrincipal":     "ACCESS_CLASS",
 	"ConfluenceSpaceRoleAgentPrincipal": "AGENT",
@@ -99,7 +101,7 @@ func (s *Service) GetDefaultSpaceRoleAssignments(ctx context.Context) ([]Default
 		for _, node := range data.Connection.Nodes {
 			principalType, ok := principalTypes[node.Principal.Typename]
 			if !ok {
-				return pageInfo{}, fmt.Errorf("%s: unknown principal type %q", operation, node.Principal.Typename)
+				principalType = node.Principal.Typename
 			}
 			if node.Role == nil {
 				return pageInfo{}, fmt.Errorf("%s: principal %s has no role", operation, node.Principal.PrincipalID)

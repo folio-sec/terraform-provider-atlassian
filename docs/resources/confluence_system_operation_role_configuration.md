@@ -33,7 +33,7 @@ resource "atlassian_confluence_system_operation_role_configuration" "example" {
 ### Required
 
 - `role_id` (String) ID of the space role the operation grants.
-- `system_operation` (String) System operation, one of `COMPANY_HUB_ADMIN`, `COMPANY_HUB_VIEWER`, `DEFAULT_GUEST_ASSIGNMENT`, `ECOSYSTEM_APP_WRITE`, `FALLBACK_ROLE`, `RECOVER_SPACE`, or `SPACE_OWNER`.
+- `system_operation` (String) System operation, one of `COMPANY_HUB_ADMIN`, `COMPANY_HUB_VIEWER`, `DEFAULT_GUEST_ASSIGNMENT`, `ECOSYSTEM_APP_WRITE`, `RECOVER_SPACE`, or `SPACE_OWNER`.
 
 ### Read-Only
 
