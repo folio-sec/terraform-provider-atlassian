@@ -9,6 +9,7 @@ import (
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
 	apiaccessclient "github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/api_access"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/api_access/generated"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -78,16 +79,6 @@ func newServiceAccountModel(account generated.ServiceAccount) serviceAccountMode
 	return model
 }
 
-// requireClient fails the read while a provider argument is still unknown and
-// the provider has not handed over a client.
-func requireClient(client serviceAccountsService, diagnostics *diag.Diagnostics) bool {
-	if client != nil {
-		return true
-	}
-	diagnostics.AddError("Provider is not configured", "The provider configuration is not known yet, so the API Access API cannot be read. Make the provider arguments known before this data source is read.")
-	return false
-}
-
 func configureService(req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) serviceAccountsService {
 	atlassianClient, ok := req.ProviderData.(*client.Client)
 	if !ok {
@@ -152,12 +143,13 @@ func (d *serviceAccountsDataSource) Configure(_ context.Context, req datasource.
 }
 
 func (d *serviceAccountsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var config serviceAccountsDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
-		return
-	}
-	if !requireClient(d.client, &resp.Diagnostics) {
 		return
 	}
 	accounts, err := d.client.ListServiceAccounts(ctx, config.OrganizationID.ValueString())

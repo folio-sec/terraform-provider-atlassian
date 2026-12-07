@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/api_access/generated"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -61,6 +62,10 @@ func (d *serviceAccountDataSource) Configure(_ context.Context, req datasource.C
 }
 
 func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var config serviceAccountDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
@@ -68,9 +73,6 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	}
 	// No single-account read exists. Display names are not unique, so ID is
 	// the only lookup key.
-	if !requireClient(d.client, &resp.Diagnostics) {
-		return
-	}
 	accounts, err := d.client.ListServiceAccounts(ctx, config.OrganizationID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read service account", err.Error())
