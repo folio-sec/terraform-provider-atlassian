@@ -3,14 +3,14 @@
 page_title: "atlassian_confluence_classification_levels Data Source - atlassian"
 subcategory: "Confluence"
 description: |-
-  Reads the classification levels available on the Confluence site.
+  Reads the classification levels available on the Confluence site. Confluence answers 404 when the site has no classification levels, when its edition does not include data classification, and when the caller cannot access the site, so the read fails in each of those cases rather than returning an empty set.
   Required OAuth scopes
   read:configuration:confluence
 ---
 
 # atlassian_confluence_classification_levels (Data Source)
 
-Reads the classification levels available on the Confluence site.
+Reads the classification levels available on the Confluence site. Confluence answers 404 when the site has no classification levels, when its edition does not include data classification, and when the caller cannot access the site, so the read fails in each of those cases rather than returning an empty set.
 
 ## Required OAuth scopes
 

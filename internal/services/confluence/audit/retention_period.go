@@ -74,7 +74,7 @@ func (r *retentionPeriodResource) Metadata(_ context.Context, req resource.Metad
 func (r *retentionPeriodResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages how long the Confluence site keeps its audit records. The site has a single retention period, so declare this resource at most once per site.\n\n" +
-			"Confluence accepts only some periods, and the specification does not list them: a live site accepted 1 `YEARS` and rejected 2 `YEARS` with `400 Invalid retention period`. The Confluence admin UI offers only `DAYS`, `MONTHS`, and `YEARS` with a number of at least 1.\n\n" +
+			"The API allows a period of at most 1 year: a live site accepted 1 `YEARS` and rejected 2 `YEARS` with `400 Invalid retention period`. The Confluence admin UI offers only `DAYS`, `MONTHS`, and `YEARS` with a number of at least 1.\n\n" +
 			"Confluence has no operation that resets the retention period, so destroying this resource only removes it from Terraform state and leaves the period as it is. Import it with any ID, for example `retention`.\n\n" +
 			"## Required OAuth scopes\n\n- `read:audit-log:confluence`\n- `write:audit-log:confluence`\n",
 		Attributes: map[string]schema.Attribute{
@@ -109,7 +109,7 @@ func (r *retentionPeriodResource) Create(ctx context.Context, req resource.Creat
 	}
 	next, diagnostics := r.set(ctx, plan)
 	resp.Diagnostics.Append(diagnostics...)
-	if resp.Diagnostics.HasError() {
+	if next.Number.IsUnknown() || next.Units.IsUnknown() {
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &next)...)
@@ -127,11 +127,15 @@ func (r *retentionPeriodResource) Update(ctx context.Context, req resource.Updat
 	}
 	next, diagnostics := r.set(ctx, plan)
 	resp.Diagnostics.Append(diagnostics...)
-	if resp.Diagnostics.HasError() {
+	if next.Number.IsUnknown() || next.Units.IsUnknown() {
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &next)...)
 }
+
+// unreadRetentionPeriod is what set returns when no period was read back, so
+// callers write no state.
+var unreadRetentionPeriod = retentionPeriodModel{Number: types.Int64Unknown(), Units: types.StringUnknown()}
 
 // set writes the period and confirms it with a read. Create and Update share
 // it because the API has one write operation for both.
@@ -139,24 +143,26 @@ func (r *retentionPeriodResource) set(ctx context.Context, plan retentionPeriodM
 	var diagnostics diag.Diagnostics
 	if r.client == nil {
 		providerdata.AddNotConfiguredError(&diagnostics)
-		return plan, diagnostics
+		return unreadRetentionPeriod, diagnostics
 	}
 	want := RetentionPeriod{Number: plan.Number.ValueInt64(), Units: plan.Units.ValueString()}
 	if err := r.client.SetRetentionPeriod(ctx, want); err != nil {
 		diagnostics.AddError("Unable to set Confluence audit retention period", err.Error())
-		return plan, diagnostics
+		return unreadRetentionPeriod, diagnostics
 	}
 	current, err := r.client.GetRetentionPeriod(ctx)
 	if err != nil {
 		diagnostics.AddError("Unable to confirm Confluence audit retention period", err.Error())
-		return plan, diagnostics
+		return unreadRetentionPeriod, diagnostics
 	}
+	// The comparison is exact. Whether Confluence normalises a period, for
+	// example storing 12 MONTHS as 1 YEARS, is unverified; if it does, the
+	// mismatch is reported here instead of becoming a perpetual diff.
 	if current != want {
 		diagnostics.AddError(
-			"Confluence audit retention period was not applied",
-			fmt.Sprintf("Confluence accepted %d %s, but a read afterwards returned %d %s.", want.Number, want.Units, current.Number, current.Units),
+			"Confluence audit retention period differs from the configuration",
+			fmt.Sprintf("Confluence accepted %d %s, and a read afterwards returned %d %s. The site now uses the period that was read, and Terraform recorded it in state.", want.Number, want.Units, current.Number, current.Units),
 		)
-		return plan, diagnostics
 	}
 	return retentionPeriodState(current), diagnostics
 }

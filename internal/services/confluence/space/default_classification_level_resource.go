@@ -102,11 +102,14 @@ func (r *defaultClassificationLevelResource) Create(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	next, diagnostics := r.put(ctx, plan)
+	next, applied, diagnostics := r.put(ctx, plan)
 	resp.Diagnostics.Append(diagnostics...)
-	if resp.Diagnostics.HasError() {
+	if resp.Diagnostics.HasError() && !applied {
 		return
 	}
+	// Once the PUT succeeded the default exists, so state is written even
+	// when the confirming read failed; otherwise destroying the resource
+	// later could not remove it.
 	resp.Diagnostics.Append(resp.State.Set(ctx, &next)...)
 	resp.Diagnostics.Append(resp.Identity.Set(ctx, &defaultClassificationLevelIdentity{SpaceID: next.SpaceID})...)
 }
@@ -121,7 +124,7 @@ func (r *defaultClassificationLevelResource) Update(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	next, diagnostics := r.put(ctx, plan)
+	next, _, diagnostics := r.put(ctx, plan)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -131,31 +134,44 @@ func (r *defaultClassificationLevelResource) Update(ctx context.Context, req res
 }
 
 // put sets the default and confirms it with a read. Create and Update share
-// it because the API has one write operation for both.
-func (r *defaultClassificationLevelResource) put(ctx context.Context, plan defaultClassificationLevelResourceModel) (defaultClassificationLevelResourceModel, diag.Diagnostics) {
+// it because the API has one write operation for both. applied reports that
+// the PUT succeeded, even when the confirming read then failed.
+func (r *defaultClassificationLevelResource) put(ctx context.Context, plan defaultClassificationLevelResourceModel) (defaultClassificationLevelResourceModel, bool, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
 	if r.client == nil {
 		providerdata.AddNotConfiguredError(&diagnostics)
-		return plan, diagnostics
+		return plan, false, diagnostics
 	}
 	spaceID, levelID := plan.SpaceID.ValueString(), plan.ClassificationLevelID.ValueString()
 	if err := r.client.PutSpaceDefaultClassificationLevel(ctx, spaceID, levelID); err != nil {
 		diagnostics.AddError("Unable to set Confluence space default classification level", err.Error())
-		return plan, diagnostics
+		return plan, false, diagnostics
 	}
 	current, err := r.client.GetSpaceDefaultClassificationLevel(ctx, spaceID)
 	if err != nil {
 		diagnostics.AddError("Unable to confirm Confluence space default classification level", err.Error())
-		return plan, diagnostics
+		return plan, true, diagnostics
 	}
+	observed := defaultClassificationLevelResourceModel{SpaceID: plan.SpaceID, ClassificationLevelID: types.StringValue(current.ID)}
 	if current.ID != levelID {
 		diagnostics.AddError(
 			"Confluence space default classification level was not applied",
 			fmt.Sprintf("Confluence accepted the update, but a read of space %q afterwards returned classification level %q instead of %q.", spaceID, current.ID, levelID),
 		)
-		return plan, diagnostics
 	}
-	return defaultClassificationLevelResourceModel{SpaceID: plan.SpaceID, ClassificationLevelID: types.StringValue(current.ID)}, diagnostics
+	return observed, true, diagnostics
+}
+
+// defaultAbsent decides what a 404 for the default means. The API documents
+// it for a space without a default, for a site without data classification,
+// and for a space the caller cannot view. The first two mean no default
+// applies; the last says nothing about the default. Only a readable space
+// separates them, as for space properties.
+func (r *defaultClassificationLevelResource) defaultAbsent(ctx context.Context, spaceID string) error {
+	if _, err := r.client.GetSpaceByID(ctx, spaceID); err != nil {
+		return fmt.Errorf("the default classification level read returned 404, and the space could not be read to tell a missing default from a space the credential cannot view. If the space itself was deleted, remove this resource with terraform state rm: %w", err)
+	}
+	return nil
 }
 
 func (r *defaultClassificationLevelResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -169,12 +185,11 @@ func (r *defaultClassificationLevelResource) Read(ctx context.Context, req resou
 		return
 	}
 	current, err := r.client.GetSpaceDefaultClassificationLevel(ctx, state.SpaceID.ValueString())
-	// The API documents 404 for a space without a default, for a site
-	// without data classification, and for a space the caller cannot view.
-	// In each case Terraform cannot keep tracking a default it cannot read.
-	// Dropping it from state deletes nothing: the create the next plan
-	// proposes either sets the default again or reports why it cannot.
 	if confluence.IsNotFound(err) {
+		if verifyErr := r.defaultAbsent(ctx, state.SpaceID.ValueString()); verifyErr != nil {
+			resp.Diagnostics.AddError("Unable to verify Confluence space default classification level absence", verifyErr.Error())
+			return
+		}
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -202,10 +217,13 @@ func (r *defaultClassificationLevelResource) Delete(ctx context.Context, req res
 	if err == nil {
 		return
 	}
-	// A 404 is settled by the same read Read performs: the default is gone
-	// only if the space no longer reports one.
+	// A 404 is settled the way Read settles it: the default is gone only if
+	// the space no longer reports one and the space itself is readable.
 	if confluence.IsNotFound(err) {
 		if _, readErr := r.client.GetSpaceDefaultClassificationLevel(ctx, spaceID); confluence.IsNotFound(readErr) {
+			if verifyErr := r.defaultAbsent(ctx, spaceID); verifyErr != nil {
+				resp.Diagnostics.AddError("Unable to confirm Confluence space default classification level deletion", verifyErr.Error())
+			}
 			return
 		}
 	}

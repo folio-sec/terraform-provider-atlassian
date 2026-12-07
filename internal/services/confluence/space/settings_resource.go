@@ -222,7 +222,8 @@ func (r *spaceSettingsResource) ImportState(ctx context.Context, req resource.Im
 		}
 		spaceKey = identity.SpaceKey.ValueString()
 	}
-	if strings.TrimSpace(spaceKey) == "" {
+	spaceKey = strings.TrimSpace(spaceKey)
+	if spaceKey == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("space_key"), "Invalid import identifier", "Expected a non-empty Confluence space key.")
 		return
 	}

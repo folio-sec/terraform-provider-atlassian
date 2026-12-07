@@ -130,7 +130,7 @@ func (d *classificationLevelsDataSource) Metadata(_ context.Context, req datasou
 
 func (d *classificationLevelsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Reads the classification levels available on the Confluence site.\n\n## Required OAuth scopes\n\n- `read:configuration:confluence`\n",
+		MarkdownDescription: "Reads the classification levels available on the Confluence site. Confluence answers 404 when the site has no classification levels, when its edition does not include data classification, and when the caller cannot access the site, so the read fails in each of those cases rather than returning an empty set.\n\n## Required OAuth scopes\n\n- `read:configuration:confluence`\n",
 		Attributes: map[string]schema.Attribute{
 			"classification_levels": schema.SetNestedAttribute{
 				Description:  "Classification levels available on the site.",

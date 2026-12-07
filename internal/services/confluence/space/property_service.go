@@ -40,19 +40,25 @@ func (s *Service) GetSpaceProperties(ctx context.Context, spaceID string, key *s
 	}
 	limit := int32(pageLimit)
 	params := &v2gen.GetSpacePropertiesParams{Key: key, Limit: &limit}
-	return collectGeneratedPages(operation, spacePropertiesPath(spaceID), func(cursor *string) (generatedPage[v2gen.SpaceProperty], error) {
+	return collectGeneratedPages(operation, spacePropertiesPath(spaceID), func(cursor *string) (generatedPage[rawSpaceProperty], error) {
 		params.Cursor = cursor
 		resp, err := v2.GetSpacePropertiesWithResponse(ctx, spaceID, params)
 		if err != nil {
-			return generatedPage[v2gen.SpaceProperty]{}, fmt.Errorf("request space property page: %w", err)
+			return generatedPage[rawSpaceProperty]{}, fmt.Errorf("request space property page: %w", err)
 		}
-		page := generatedPage[v2gen.SpaceProperty]{statusCode: resp.StatusCode(), body: resp.Body}
+		page := generatedPage[rawSpaceProperty]{statusCode: resp.StatusCode(), body: resp.Body}
 		if resp.JSON200 != nil {
-			page.results = resp.JSON200.Results
+			var raw struct {
+				Results *[]rawSpaceProperty `json:"results"`
+			}
+			if err := json.Unmarshal(resp.Body, &raw); err != nil {
+				return generatedPage[rawSpaceProperty]{}, fmt.Errorf("decode space property page: %w", err)
+			}
+			page.results = raw.Results
 			page.links = resp.JSON200.UnderscoreLinks
 		}
 		return page, nil
-	}, spacePropertyFromGenerated)
+	}, spacePropertyFromRaw)
 }
 
 // GetSpacePropertyByID reads one space property.
@@ -69,10 +75,7 @@ func (s *Service) GetSpacePropertyByID(ctx context.Context, spaceID, propertyID 
 	if err := confluence.CheckResponse(http.MethodGet, spacePropertyPath(spaceID, propertyID), resp.StatusCode(), resp.Body); err != nil {
 		return SpaceProperty{}, fmt.Errorf("%s: %w", operation, err)
 	}
-	if resp.JSON200 == nil {
-		return SpaceProperty{}, fmt.Errorf("%s: API returned an invalid success response", operation)
-	}
-	property, err := spacePropertyFromGenerated(*resp.JSON200)
+	property, err := spacePropertyFromBody(resp.Body)
 	if err != nil {
 		return SpaceProperty{}, fmt.Errorf("%s: %w", operation, err)
 	}
@@ -84,7 +87,7 @@ func (s *Service) GetSpacePropertyByID(ctx context.Context, spaceID, propertyID 
 // still carries the id if Confluence returned one.
 func (s *Service) CreateSpaceProperty(ctx context.Context, spaceID, key, value string) (SpaceProperty, error) {
 	const operation = "create space property"
-	decoded, err := decodePropertyValue(value)
+	raw, err := checkPropertyValue(value)
 	if err != nil {
 		return SpaceProperty{}, fmt.Errorf("%s: %w: %w", operation, ErrRequestNotSent, err)
 	}
@@ -92,7 +95,7 @@ func (s *Service) CreateSpaceProperty(ctx context.Context, spaceID, key, value s
 	if err != nil {
 		return SpaceProperty{}, fmt.Errorf("%s: %w: %w", operation, ErrRequestNotSent, err)
 	}
-	body := v2gen.CreateSpacePropertyJSONRequestBody{Key: &key, Value: decoded}
+	body := v2gen.CreateSpacePropertyJSONRequestBody{Key: &key, Value: raw}
 	resp, err := v2.CreateSpacePropertyWithResponse(confluence.WithoutRetry(ctx), spaceID, body)
 	if err != nil {
 		if resp == nil && errors.Is(err, confluence.ErrAuthorize) {
@@ -103,16 +106,15 @@ func (s *Service) CreateSpaceProperty(ctx context.Context, spaceID, key, value s
 	if err := confluence.CheckResponse(http.MethodPost, spacePropertiesPath(spaceID), resp.StatusCode(), resp.Body); err != nil {
 		return SpaceProperty{}, fmt.Errorf("%s: %w", operation, err)
 	}
-	if resp.JSON201 == nil {
-		return SpaceProperty{}, fmt.Errorf("%s: API returned an invalid success response", operation)
-	}
-	property, err := spacePropertyFromGenerated(*resp.JSON201)
+	// Any 2xx means the property exists, so a body that cannot be read is
+	// reported as such rather than as an outcome that may not have applied.
+	property, err := spacePropertyFromBody(resp.Body)
 	if err != nil {
-		partial := SpaceProperty{}
-		if resp.JSON201.Id != nil {
-			partial.ID = *resp.JSON201.Id
+		var partial struct {
+			ID string `json:"id"`
 		}
-		return partial, fmt.Errorf("%s: %w", operation, err)
+		_ = json.Unmarshal(resp.Body, &partial)
+		return SpaceProperty{ID: partial.ID}, fmt.Errorf("%s: %w: %w", operation, ErrCreatedUnreadable, err)
 	}
 	return property, nil
 }
@@ -123,7 +125,7 @@ func (s *Service) CreateSpaceProperty(ctx context.Context, spaceID, key, value s
 // sent once, and the caller confirms the outcome with a read.
 func (s *Service) UpdateSpacePropertyByID(ctx context.Context, spaceID, propertyID, key, value string, versionNumber int64) error {
 	const operation = "update space property by id"
-	decoded, err := decodePropertyValue(value)
+	raw, err := checkPropertyValue(value)
 	if err != nil {
 		return fmt.Errorf("%s: %w: %w", operation, ErrRequestNotSent, err)
 	}
@@ -135,7 +137,7 @@ func (s *Service) UpdateSpacePropertyByID(ctx context.Context, spaceID, property
 		return fmt.Errorf("%s: %w: %w", operation, ErrRequestNotSent, err)
 	}
 	number := int32(versionNumber)
-	body := v2gen.UpdateSpacePropertyByIdJSONRequestBody{Key: &key, Value: decoded}
+	body := v2gen.UpdateSpacePropertyByIdJSONRequestBody{Key: &key, Value: raw}
 	body.Version = &struct {
 		Message *string `json:"message,omitempty"`
 		Number  *int32  `json:"number,omitempty"`
@@ -173,21 +175,48 @@ func (s *Service) DeleteSpacePropertyByID(ctx context.Context, spaceID, property
 	return nil
 }
 
-func decodePropertyValue(value string) (interface{}, error) {
-	var decoded interface{}
-	if err := json.Unmarshal([]byte(value), &decoded); err != nil {
-		return nil, fmt.Errorf("value is not valid JSON: %w", err)
+// ErrCreatedUnreadable marks a create that Confluence acknowledged with a
+// 2xx response whose body could not be read. The object exists, so the
+// outcome is not ambiguous.
+var ErrCreatedUnreadable = errors.New("created, but the response could not be read")
+
+// checkPropertyValue rejects a value that is not JSON before anything is
+// sent. The value itself is sent as json.RawMessage, so its numbers reach the
+// API unchanged instead of passing through float64.
+func checkPropertyValue(value string) (json.RawMessage, error) {
+	if !json.Valid([]byte(value)) {
+		return nil, fmt.Errorf("value is not valid JSON")
 	}
-	return decoded, nil
+	return json.RawMessage(value), nil
 }
 
-func spacePropertyFromGenerated(row v2gen.SpaceProperty) (SpaceProperty, error) {
-	if row.Id == nil || row.Key == nil || row.Version == nil || row.Version.Number == nil {
+// rawSpaceProperty decodes a SpaceProperty with its value kept as raw JSON.
+// The generated model decodes value into interface{}, which turns every
+// number into float64 and would change large integers on the way back.
+type rawSpaceProperty struct {
+	ID      *string         `json:"id"`
+	Key     *string         `json:"key"`
+	Value   json.RawMessage `json:"value"`
+	Version *struct {
+		Number *int32 `json:"number"`
+	} `json:"version"`
+}
+
+func spacePropertyFromBody(body []byte) (SpaceProperty, error) {
+	var raw rawSpaceProperty
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return SpaceProperty{}, fmt.Errorf("decode space property: %w", err)
+	}
+	return spacePropertyFromRaw(raw)
+}
+
+func spacePropertyFromRaw(row rawSpaceProperty) (SpaceProperty, error) {
+	if row.ID == nil || row.Key == nil || row.Version == nil || row.Version.Number == nil {
 		return SpaceProperty{}, fmt.Errorf("space property omitted a required field")
 	}
-	value, err := json.Marshal(row.Value)
-	if err != nil {
-		return SpaceProperty{}, fmt.Errorf("encode space property value: %w", err)
+	value := string(row.Value)
+	if value == "" {
+		value = "null"
 	}
-	return SpaceProperty{ID: *row.Id, Key: *row.Key, Value: string(value), VersionNumber: int64(*row.Version.Number)}, nil
+	return SpaceProperty{ID: *row.ID, Key: *row.Key, Value: value, VersionNumber: int64(*row.Version.Number)}, nil
 }

@@ -2,6 +2,7 @@ package space
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -133,9 +134,12 @@ func (r *spacePropertyResource) Create(ctx context.Context, req resource.CreateR
 			resp.Diagnostics.Append(resp.Identity.Set(ctx, &spacePropertyIdentity{SpaceID: plan.SpaceID, ID: partial.ID})...)
 			summary = "Unable to read created Confluence space property"
 			detail += ". Terraform recorded the property ID returned by Confluence in state so the property is not orphaned."
+		case errors.Is(err, ErrCreatedUnreadable):
+			summary = "Unable to read created Confluence space property"
+			detail += ". Confluence created the property but its ID could not be read. Look it up with the atlassian_confluence_space_properties data source and its key, then import it with space_id,id."
 		case mutationOutcomeMayBeAmbiguous(err):
 			summary = "Unable to confirm Confluence space property creation"
-			detail += ". The property may or may not have been created. If it exists, import it with space_id,id."
+			detail += ". The property may or may not have been created. Look it up with the atlassian_confluence_space_properties data source and its key; if it exists, import it with space_id,id."
 		}
 		resp.Diagnostics.AddError(summary, detail)
 		return
@@ -182,7 +186,7 @@ func (r *spacePropertyResource) Read(ctx context.Context, req resource.ReadReque
 // property counts as gone only when its space is still readable.
 func (r *spacePropertyResource) spacePropertyAbsent(ctx context.Context, spaceID string) (bool, error) {
 	if _, err := r.client.GetSpaceByID(ctx, spaceID); err != nil {
-		return false, fmt.Errorf("the property read returned 404, and its space could not be read to tell a deleted property from a space the credential cannot view: %w", err)
+		return false, fmt.Errorf("the property read returned 404, and its space could not be read to tell a deleted property from a space the credential cannot view. If the space itself was deleted, remove this resource with terraform state rm: %w", err)
 	}
 	return true, nil
 }
@@ -286,6 +290,7 @@ func (r *spacePropertyResource) ImportState(ctx context.Context, req resource.Im
 		if resp.Diagnostics.HasError() {
 			return
 		}
+		identity = spacePropertyIdentity{SpaceID: types.StringValue(strings.TrimSpace(identity.SpaceID.ValueString())), ID: types.StringValue(strings.TrimSpace(identity.ID.ValueString()))}
 	default:
 		resp.Diagnostics.AddError("Invalid import identifier", "Expected either a string ID or a resource identity.")
 		return

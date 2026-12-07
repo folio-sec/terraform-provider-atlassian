@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -70,8 +71,13 @@ func TestRetentionPeriodCreateConfirmsRead(t *testing.T) {
 			if len(sent) != 1 || sent[0] != `{"number":90,"units":"DAYS"}` {
 				t.Errorf("PUT bodies = %q", sent)
 			}
-			if tt.wantErr != resp.State.Raw.IsNull() {
-				t.Errorf("state null = %v, want %v", resp.State.Raw.IsNull(), tt.wantErr)
+			// The period read back is recorded even when it differs, because
+			// the write has already changed the site.
+			var got retentionPeriodModel
+			resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
+			want := map[bool]string{false: "90 DAYS", true: "1 YEARS"}[tt.wantErr]
+			if fmt.Sprintf("%d %s", got.Number.ValueInt64(), got.Units.ValueString()) != want {
+				t.Errorf("state = %v %v, want %s", got.Number, got.Units, want)
 			}
 		})
 	}

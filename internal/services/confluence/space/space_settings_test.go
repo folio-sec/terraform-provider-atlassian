@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -371,18 +372,152 @@ func TestDefaultClassificationLevelPutConfirmsRead(t *testing.T) {
 	}
 }
 
-func TestDefaultClassificationLevelReadNotFoundRemoves(t *testing.T) {
+func TestDefaultClassificationLevelNotFound(t *testing.T) {
+	t.Parallel()
+	notFound := routeResponse{status: http.StatusNotFound, body: `{"errors":[{"status":404,"code":"NOT_FOUND","title":"Feature is disabled"}]}`}
+	tests := map[string]struct {
+		spaceStatus int
+		wantGone    bool
+	}{
+		"readable space means no default applies": {spaceStatus: http.StatusOK, wantGone: true},
+		"unreadable space is an error":            {spaceStatus: http.StatusNotFound},
+	}
+	for name, tt := range tests {
+		t.Run("read/"+name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			_, server := newRouteServer(t, map[string][]routeResponse{
+				"GET " + classificationRoute: {notFound},
+				"GET " + spaceRoute:          {{status: tt.spaceStatus, body: spaceBody}},
+			})
+			subject := &defaultClassificationLevelResource{client: NewService(newTestClient(t, server))}
+			schemaResp, identityResp := resourceSchemas(t, subject)
+			state := stateOf(t, schemaResp, &defaultClassificationLevelResourceModel{SpaceID: types.StringValue("229378"), ClassificationLevelID: types.StringValue("level-1")})
+			resp := &resource.ReadResponse{State: state, Identity: emptyIdentity(identityResp)}
+			subject.Read(ctx, resource.ReadRequest{State: state}, resp)
+			if resp.State.Raw.IsNull() != tt.wantGone || resp.Diagnostics.HasError() == tt.wantGone {
+				t.Fatalf("state null = %v, diagnostics = %v; want removed = %v", resp.State.Raw.IsNull(), resp.Diagnostics, tt.wantGone)
+			}
+		})
+		t.Run("delete/"+name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			_, server := newRouteServer(t, map[string][]routeResponse{
+				"DELETE " + classificationRoute: {notFound},
+				"GET " + classificationRoute:    {notFound},
+				"GET " + spaceRoute:             {{status: tt.spaceStatus, body: spaceBody}},
+			})
+			subject := &defaultClassificationLevelResource{client: NewService(newTestClient(t, server))}
+			schemaResp, _ := resourceSchemas(t, subject)
+			state := stateOf(t, schemaResp, &defaultClassificationLevelResourceModel{SpaceID: types.StringValue("229378"), ClassificationLevelID: types.StringValue("level-1")})
+			resp := &resource.DeleteResponse{State: state}
+			subject.Delete(ctx, resource.DeleteRequest{State: state}, resp)
+			if resp.Diagnostics.HasError() == tt.wantGone {
+				t.Fatalf("diagnostics = %v, want success = %v", resp.Diagnostics, tt.wantGone)
+			}
+		})
+	}
+}
+
+func TestDefaultClassificationLevelCreateKeepsStateWhenConfirmFails(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	_, server := newRouteServer(t, map[string][]routeResponse{
-		"GET " + classificationRoute: {{status: http.StatusNotFound, body: `{"errors":[{"status":404,"code":"NOT_FOUND","title":"Feature is disabled"}]}`}},
+		"PUT " + classificationRoute: {{status: http.StatusNoContent}},
+		"GET " + classificationRoute: {{status: http.StatusBadRequest, body: `{}`}},
 	})
 	subject := &defaultClassificationLevelResource{client: NewService(newTestClient(t, server))}
 	schemaResp, identityResp := resourceSchemas(t, subject)
-	state := stateOf(t, schemaResp, &defaultClassificationLevelResourceModel{SpaceID: types.StringValue("229378"), ClassificationLevelID: types.StringValue("level-1")})
-	resp := &resource.ReadResponse{State: state, Identity: emptyIdentity(identityResp)}
-	subject.Read(ctx, resource.ReadRequest{State: state}, resp)
-	if !resp.State.Raw.IsNull() || resp.Diagnostics.HasError() {
-		t.Fatalf("state null = %v, diagnostics = %v; want removal without error", resp.State.Raw.IsNull(), resp.Diagnostics)
+	plan := stateOf(t, schemaResp, &defaultClassificationLevelResourceModel{SpaceID: types.StringValue("229378"), ClassificationLevelID: types.StringValue("level-1")})
+	resp := &resource.CreateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+	subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	if !resp.Diagnostics.HasError() || resp.State.Raw.IsNull() {
+		t.Fatalf("diagnostics = %v, state null = %v; want an error with state written", resp.Diagnostics, resp.State.Raw.IsNull())
+	}
+}
+
+func TestSpacePropertyKeepsLargeIntegers(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	const value = `{"n":9007199254740993}`
+	fake, server := newRouteServer(t, map[string][]routeResponse{
+		"POST " + propertiesRoute: {{status: http.StatusCreated, body: propertyBody(value, 1)}},
+	})
+	subject := &spacePropertyResource{client: NewService(newTestClient(t, server))}
+	schemaResp, identityResp := resourceSchemas(t, subject)
+	plan := stateOf(t, schemaResp, &spacePropertyResourceModel{
+		SpaceID: types.StringValue("229378"), ID: types.StringUnknown(), Key: types.StringValue("settings"),
+		Value: jsontypes.NewNormalizedValue(value), VersionNumber: types.Int64Unknown(),
+	})
+	resp := &resource.CreateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+	subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("diagnostics = %v", resp.Diagnostics)
+	}
+	if sent := fake.bodies("POST " + propertiesRoute); len(sent) != 1 || !strings.Contains(sent[0], "9007199254740993") {
+		t.Errorf("POST bodies = %q, want the integer unchanged", sent)
+	}
+	var got spacePropertyResourceModel
+	resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
+	if !strings.Contains(got.Value.ValueString(), "9007199254740993") {
+		t.Errorf("state value = %s, want the integer unchanged", got.Value.ValueString())
+	}
+}
+
+func TestSpacePropertyCreateUnreadableBodyIsNotAmbiguous(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	_, server := newRouteServer(t, map[string][]routeResponse{
+		"POST " + propertiesRoute: {{status: http.StatusCreated, body: `{"id":"77"}`}},
+	})
+	subject := &spacePropertyResource{client: NewService(newTestClient(t, server))}
+	schemaResp, identityResp := resourceSchemas(t, subject)
+	plan := stateOf(t, schemaResp, &spacePropertyResourceModel{
+		SpaceID: types.StringValue("229378"), ID: types.StringUnknown(), Key: types.StringValue("settings"),
+		Value: jsontypes.NewNormalizedValue(`1`), VersionNumber: types.Int64Unknown(),
+	})
+	resp := &resource.CreateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+	subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	if !resp.Diagnostics.HasError() || resp.State.Raw.IsNull() {
+		t.Fatalf("diagnostics = %v, state null = %v; want an error with the returned id in state", resp.Diagnostics, resp.State.Raw.IsNull())
+	}
+	var got spacePropertyResourceModel
+	resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
+	if got.ID.ValueString() != "77" {
+		t.Errorf("state id = %q, want 77", got.ID.ValueString())
+	}
+}
+
+func TestSpacePropertyDeleteNotFound(t *testing.T) {
+	t.Parallel()
+	notFound := routeResponse{status: http.StatusNotFound, body: `{"errors":[{"status":404,"code":"NOT_FOUND","title":"Not Found"}]}`}
+	tests := map[string]struct {
+		spaceStatus int
+		wantErr     bool
+	}{
+		"readable space means the property is gone": {spaceStatus: http.StatusOK},
+		"unreadable space is an error":              {spaceStatus: http.StatusNotFound, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			_, server := newRouteServer(t, map[string][]routeResponse{
+				"DELETE " + propertyRoute: {notFound},
+				"GET " + propertyRoute:    {notFound},
+				"GET " + spaceRoute:       {{status: tt.spaceStatus, body: spaceBody}},
+			})
+			subject := &spacePropertyResource{client: NewService(newTestClient(t, server))}
+			schemaResp, _ := resourceSchemas(t, subject)
+			state := stateOf(t, schemaResp, &spacePropertyResourceModel{
+				SpaceID: types.StringValue("229378"), ID: types.StringValue("77"), Key: types.StringValue("settings"),
+				Value: jsontypes.NewNormalizedValue(`1`), VersionNumber: types.Int64Value(1),
+			})
+			resp := &resource.DeleteResponse{State: state}
+			subject.Delete(ctx, resource.DeleteRequest{State: state}, resp)
+			if resp.Diagnostics.HasError() != tt.wantErr {
+				t.Fatalf("diagnostics = %v, wantErr %v", resp.Diagnostics, tt.wantErr)
+			}
+		})
 	}
 }
