@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -96,6 +97,10 @@ func (d *permissionAssignmentsDataSource) Configure(_ context.Context, req datas
 }
 
 func (d *permissionAssignmentsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var config permissionAssignmentsDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {

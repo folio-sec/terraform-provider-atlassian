@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
@@ -65,6 +66,10 @@ func (d *roleDataSource) Configure(_ context.Context, req datasource.ConfigureRe
 }
 
 func (d *roleDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var config roleDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {

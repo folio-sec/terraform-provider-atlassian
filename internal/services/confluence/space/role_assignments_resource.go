@@ -9,6 +9,7 @@ import (
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -155,6 +156,10 @@ func (r *roleAssignmentsResource) ValidateConfig(ctx context.Context, req resour
 }
 
 func (r *roleAssignmentsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var plan roleAssignmentsState
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
@@ -164,6 +169,10 @@ func (r *roleAssignmentsResource) Create(ctx context.Context, req resource.Creat
 }
 
 func (r *roleAssignmentsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var plan roleAssignmentsState
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
@@ -390,6 +399,10 @@ func (r *roleAssignmentsResource) refuseCustomAccess(ctx context.Context, spaceI
 }
 
 func (r *roleAssignmentsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var state roleAssignmentsState
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {

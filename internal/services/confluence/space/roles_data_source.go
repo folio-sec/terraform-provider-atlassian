@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -72,6 +73,10 @@ func (d *rolesDataSource) Configure(_ context.Context, req datasource.ConfigureR
 }
 
 func (d *rolesDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	roles, err := d.client.GetAvailableSpaceRoles(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read Confluence space roles", err.Error())

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
@@ -168,6 +169,10 @@ func (d *policyDataSource) Configure(_ context.Context, req datasource.Configure
 }
 
 func (d *policyDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	if d.collection {
 		d.readCollection(ctx, req, resp)
 		return

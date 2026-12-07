@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	v2gen "github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence/v2/generated"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 
@@ -126,6 +127,10 @@ func (d *spacesDataSource) Configure(_ context.Context, req datasource.Configure
 }
 
 func (d *spacesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var config spacesDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
