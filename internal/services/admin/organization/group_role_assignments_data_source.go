@@ -58,7 +58,7 @@ func (d *groupRoleAssignmentsDataSource) Schema(_ context.Context, _ datasource.
 	}
 	attributes := roleAssignmentFilterAttributes()
 	attributes["organization_id"] = schema.StringAttribute{Description: "Atlassian organization ID used in the Organization API path.", Required: true, Validators: groupStringValidators}
-	attributes["directory_id"] = schema.StringAttribute{Description: "Directory containing the group.", Required: true, Validators: groupStringValidators}
+	attributes["directory_id"] = schema.StringAttribute{Description: "Directory ID used in the Organization API path.", Required: true, Validators: groupStringValidators}
 	attributes["group_id"] = schema.StringAttribute{Description: "Unique Atlassian group ID.", Required: true, Validators: groupStringValidators}
 	attributes["role_assignments"] = schema.SetNestedAttribute{
 		Description: "The group's role assignments. The set is empty when none match.",

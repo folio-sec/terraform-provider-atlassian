@@ -87,6 +87,9 @@ func TestUserRoleAssignmentsDataSourceRead(t *testing.T) {
 	if diagnostics := result.RoleAssignments.ElementsAs(ctx, &assignments, false); diagnostics.HasError() {
 		t.Fatal(diagnostics)
 	}
+	if len(assignments) != 2 {
+		t.Fatalf("assignments = %d, want 2", len(assignments))
+	}
 	byResource := map[string]userRoleAssignmentModel{}
 	for _, assignment := range assignments {
 		byResource[assignment.ResourceID.ValueString()] = assignment
@@ -101,7 +104,9 @@ func TestUserRoleAssignmentsDataSourceRead(t *testing.T) {
 	}
 	var methods []string
 	if len(roles) == 1 {
-		roles[0].RoleAssignmentMethods.ElementsAs(ctx, &methods, false)
+		if diagnostics := roles[0].RoleAssignmentMethods.ElementsAs(ctx, &methods, false); diagnostics.HasError() {
+			t.Fatal(diagnostics)
+		}
 	}
 	sort.Strings(methods)
 	if len(roles) != 1 || roles[0].Role.ValueString() != "atlassian/user" || !reflect.DeepEqual(methods, []string{"direct", "group_direct"}) {
@@ -134,13 +139,18 @@ func TestGroupRoleAssignmentsDataSourceRead(t *testing.T) {
 	if diagnostics := result.RoleAssignments.ElementsAs(ctx, &assignments, false); diagnostics.HasError() {
 		t.Fatal(diagnostics)
 	}
+	if len(assignments) != 2 {
+		t.Fatalf("assignments = %d, want 2", len(assignments))
+	}
 	byResource := map[string]groupRoleAssignmentModel{}
 	for _, assignment := range assignments {
 		byResource[assignment.ResourceID.ValueString()] = assignment
 	}
 	first, second := byResource["ari:cloud:confluence::site/1"], byResource["ari:cloud:confluence::site/2"]
 	var roles []string
-	first.Roles.ElementsAs(ctx, &roles, false)
+	if diagnostics := first.Roles.ElementsAs(ctx, &roles, false); diagnostics.HasError() {
+		t.Fatal(diagnostics)
+	}
 	if first.DefaultRole.ValueString() != "atlassian/user" || !reflect.DeepEqual(roles, []string{"atlassian/admin"}) {
 		t.Errorf("first = %#v, roles = %v", first, roles)
 	}

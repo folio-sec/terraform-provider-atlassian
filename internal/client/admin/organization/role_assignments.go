@@ -25,6 +25,8 @@ func optionalList(values []string) *[]string {
 
 func unchanged[T any](value T) (T, error) { return value, nil }
 
+// GetUserRoleAssignments follows all cursors and returns every role assignment
+// of the user that matches filter.
 func (s *Service) GetUserRoleAssignments(ctx context.Context, organizationID, directoryID, accountID string, filter RoleAssignmentFilter) ([]generated.MultiDirectoryUserRoleAssignment, error) {
 	limit := pageLimit
 	first := generated.GetUserRoleAssignmentsParams{Limit: &limit, DirectoryIds: optionalList(filter.DirectoryIDs), ResourceOwners: optionalList(filter.ResourceOwners), ResourceIds: optionalList(filter.ResourceIDs), RoleIds: optionalList(filter.RoleIDs)}
@@ -48,6 +50,8 @@ func (s *Service) userRoleAssignmentPage(ctx context.Context, organizationID, di
 		})
 }
 
+// GetGroupRoleAssignments follows all cursors and returns every role assignment
+// of the group that matches filter.
 func (s *Service) GetGroupRoleAssignments(ctx context.Context, organizationID, directoryID, groupID string, filter RoleAssignmentFilter) ([]generated.MultiDirectoryGroupRoleAssignment, error) {
 	limit := pageLimit
 	first := generated.GetGroupRoleAssignmentsParams{Limit: &limit, DirectoryIds: optionalList(filter.DirectoryIDs), ResourceOwners: optionalList(filter.ResourceOwners), ResourceIds: optionalList(filter.ResourceIDs), RoleIds: optionalList(filter.RoleIDs)}

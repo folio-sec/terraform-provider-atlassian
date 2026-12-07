@@ -110,7 +110,7 @@ func (d *userRoleAssignmentsDataSource) Schema(_ context.Context, _ datasource.S
 				NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 					"role": computedString("Atlassian role ID, such as atlassian/user."),
 					"role_assignment_methods": schema.SetAttribute{
-						Description: "How the role was assigned: direct (to the user), group_direct (through a group the user belongs to), or inferred.",
+						Description: "How the role was assigned: direct (to the user), group_direct (through direct group membership), or inferred.",
 						Computed:    true, ElementType: types.StringType,
 					},
 				}},

@@ -31,7 +31,7 @@ data "atlassian_organization_group_role_assignments" "example" {
 
 ### Required
 
-- `directory_id` (String) Directory containing the group.
+- `directory_id` (String) Directory ID used in the Organization API path.
 - `group_id` (String) Unique Atlassian group ID.
 - `organization_id` (String) Atlassian organization ID used in the Organization API path.
 

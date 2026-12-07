@@ -63,4 +63,4 @@ Read-Only:
 Read-Only:
 
 - `role` (String) Atlassian role ID, such as atlassian/user.
-- `role_assignment_methods` (Set of String) How the role was assigned: direct (to the user), group_direct (through a group the user belongs to), or inferred.
+- `role_assignment_methods` (Set of String) How the role was assigned: direct (to the user), group_direct (through direct group membership), or inferred.
