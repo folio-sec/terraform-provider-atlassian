@@ -45,10 +45,8 @@ func response(request *http.Request, status int, body string) *http.Response {
 	}
 }
 
-// listJSON follows the measured response: links is an empty object on the
-// last page, items carry no description or createdById, and status is
-// capitalized. The second item drops the optional fields, which measured items
-// always carried, only to cover how absent fields decode.
+// listJSON is shaped like the measured response. The second item omits the
+// optional fields only to test decoding their absence.
 const listJSON = `{
 	"links": {},
 	"items": [

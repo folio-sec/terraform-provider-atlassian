@@ -18,9 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// pagingLimitation is part of both descriptions because both data sources read
-// the whole list, so both fail the same way.
-const pagingLimitation = " The provider does not follow pagination for this API: if the response announces another page, or its total disagrees with the accounts it returns, the read fails rather than returning a partial list."
+const pagingLimitation = " Pagination is not followed: a response that announces another page fails the read."
 
 const requiredScopes = "\n\n## Required OAuth scopes\n\n- `read:service-accounts:admin`\n"
 
@@ -28,18 +26,11 @@ type serviceAccountsService interface {
 	ListServiceAccounts(context.Context, string) ([]generated.ServiceAccount, error)
 }
 
-// serviceAccountModel holds the fields listServiceAccounts returns.
-//
-// atlassianId is not exposed separately: the specification defines it as the
-// same value as id, and every item measured on 2026-09-24 agreed. description
-// and createdById are declared by the specification but were absent from every
-// listed item measured on 2026-09-24 (description is returned only by the
-// update operation), so exposing them would publish attributes that are always
-// null. updatedAt is declared as the time the account was last updated, but on
-// 2026-12-07 every read returned the current time (two reads in one plan
-// differed by milliseconds, and repeated plans tracked the wall clock), so it
-// is not exposed: it would change on every refresh and say nothing about the
-// account.
+// serviceAccountModel omits these specification fields:
+//   - atlassianId: always equal to id.
+//   - description, createdById: never returned by the list (measured 2026-09-24).
+//   - updatedAt: returned the current time on every read (measured 2026-12-07),
+//     not the last update.
 type serviceAccountModel struct {
 	ID          types.String `tfsdk:"id"`
 	Email       types.String `tfsdk:"email"`
@@ -87,10 +78,8 @@ func newServiceAccountModel(account generated.ServiceAccount) serviceAccountMode
 	return model
 }
 
-// requireClient reports an error when the provider left its data unset, which
-// it does while admin_api_key or another provider argument is still unknown.
-// A data source result cannot be left unknown, so the read fails instead of
-// calling through a nil client.
+// requireClient fails the read while a provider argument is still unknown and
+// the provider has not handed over a client.
 func requireClient(client serviceAccountsService, diagnostics *diag.Diagnostics) bool {
 	if client != nil {
 		return true
@@ -133,8 +122,6 @@ func NewServiceAccountsDataSource() datasource.DataSource {
 	return &serviceAccountsDataSource{}
 }
 
-// Compile-time check that the concrete client satisfies the interface the
-// data sources use, so tests can substitute a fake.
 var _ serviceAccountsService = (*apiaccessclient.Service)(nil)
 
 func (d *serviceAccountsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -143,7 +130,7 @@ func (d *serviceAccountsDataSource) Metadata(_ context.Context, req datasource.M
 
 func (d *serviceAccountsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Lists every service account in an Atlassian organization. The API offers no filters, so every account is returned." + pagingLimitation + requiredScopes,
+		MarkdownDescription: "Lists every service account in an Atlassian organization. The API has no filters." + pagingLimitation + requiredScopes,
 		Attributes: map[string]schema.Attribute{
 			"organization_id": organizationIDAttribute,
 			"service_accounts": schema.SetNestedAttribute{

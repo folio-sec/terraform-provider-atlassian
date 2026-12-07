@@ -14,9 +14,8 @@ import (
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/api_access/generated"
 )
 
-// Service implements the API Access API. It is separate from the Organization
-// and Control APIs because it is versioned under its own base path and has its
-// own schemas, even though all three use the same Admin API credential.
+// Service implements the API Access API, which shares the Admin API key but has
+// its own base path and schemas.
 type Service struct {
 	client generated.ClientInterface
 }
@@ -61,24 +60,19 @@ func responseBody(response *http.Response, requestErr error, expected int) ([]by
 
 // ListServiceAccounts returns every service account in the organization.
 //
-// The operation takes no filter, cursor or page-size parameter. Its response
-// nevertheless carries links.next and total. Paging was never observed: the
-// organizations measured held at most two accounts and answered with
-// links {} and a total equal to the number of items. The next link is a full
-// URL chosen by the server, and following it would send the Admin API key
-// wherever it points, so it is not followed. A response that announces another
-// page, or whose total disagrees with the items it carries, is an error rather
-// than a silently truncated list.
+// The response carries links.next and total although the operation takes no
+// cursor, and paging was never observed (at most two accounts measured).
+// links.next is a server-chosen URL that would receive the Admin API key, so
+// it is not followed: another page, or a total that disagrees with the items,
+// is an error instead of a truncated list.
 func (s *Service) ListServiceAccounts(ctx context.Context, organizationID string) ([]generated.ServiceAccount, error) {
 	response, err := s.client.ListServiceAccounts(ctx, organizationID)
 	body, err := responseBody(response, err, http.StatusOK)
 	if err != nil {
 		return nil, err
 	}
-	// links, items and total are required by the specification. Decoding
-	// alone would turn {} or null into an empty list, which would read as an
-	// organization without service accounts, so their presence is checked
-	// first.
+	// Without this, {} or null would decode as an organization with no
+	// service accounts.
 	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return nil, fmt.Errorf("decode service accounts: %w", err)

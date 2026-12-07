@@ -46,7 +46,7 @@ func (d *serviceAccountDataSource) Schema(_ context.Context, _ datasource.Schema
 		Validators:  []validator.String{validation.NonBlank},
 	}
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Retrieves one service account in an Atlassian organization by its ID. An ID that matches no service account is an error. The API has no single-account read, so the account is found in the organization's service account list." + pagingLimitation + requiredScopes,
+		MarkdownDescription: "Retrieves one service account in an Atlassian organization by ID, from the organization's service account list. An unknown ID is an error." + pagingLimitation + requiredScopes,
 		Attributes:          attributes,
 	}
 }
@@ -66,9 +66,8 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// The API Access API has no operation that reads one service account, so
-	// the account is picked out of listServiceAccounts by ID. Display names are
-	// not unique, so ID is the only lookup key offered.
+	// No single-account read exists. Display names are not unique, so ID is
+	// the only lookup key.
 	if !requireClient(d.client, &resp.Diagnostics) {
 		return
 	}
@@ -92,8 +91,7 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }
 
-// findServiceAccount relies on the client having rejected a list that repeats
-// an ID, so the first match is the only one.
+// findServiceAccount takes the first match: the client rejects repeated IDs.
 func findServiceAccount(accounts []generated.ServiceAccount, id string) (generated.ServiceAccount, error) {
 	for _, account := range accounts {
 		if account.Id == id {
