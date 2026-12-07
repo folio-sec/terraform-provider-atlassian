@@ -1829,7 +1829,7 @@ type MultiDirectoryUserRoleAssignment struct {
 	// Example: [{"role":"atlassian/user-access-admin","roleAssignmentMethods":["group_direct"]}]
 	RoleAssignments *[]MultiDirectoryRoleAssignment `json:"roleAssignments,omitempty"`
 
-	// Roles Deprecated. Use `roleAssignments` instead. The roles assigned to the resource ID.
+	// Roles Deprecated. This field will be removed on May 15, 2027. Use `roleAssignments[].role` instead to read the roles assigned to the resource ID.
 	//
 	// Example: ["atlassian/org-admin","atlassian/site-admin","atlassian/user-access-admin"]
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -3959,7 +3959,7 @@ type ClientInterface interface {
 	//
 	// Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 	//
-	// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+	// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 	//
 	// You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 	//
@@ -3974,7 +3974,7 @@ type ClientInterface interface {
 	//
 	// Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 	//
-	// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+	// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 	//
 	// You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 	//
@@ -3988,6 +3988,8 @@ type ClientInterface interface {
 	// RemoveUserFromGroup Remove user from group
 	//
 	// Remove a user from a group. This removes any app access and permissions granted by this group, but the user may still be in other groups that grant the same app access and permissions.
+	//
+	// **Note:** Removing a user from the org-admins group through this API will no longer revoke organization admin access. To revoke the organization admin role, use the [Remove organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-revoke-post) instead. This applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 	//
 	// Corresponds with DELETE /v2/orgs/{orgId}/directories/{directoryId}/groups/{groupId}/memberships/{accountId} (the `RemoveUserFromGroup` operationId).
 	RemoveUserFromGroup(ctx context.Context, orgId string, directoryId string, groupId string, accountId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -4515,7 +4517,7 @@ func (c *Client) GetGroup(ctx context.Context, orgId OrgIdParam, directoryId Dir
 //
 // Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 //
-// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 //
 // You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 //
@@ -4540,7 +4542,7 @@ func (c *Client) AddUserToGroupWithBody(ctx context.Context, orgId string, direc
 //
 // Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 //
-// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 //
 // You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 //
@@ -4564,6 +4566,8 @@ func (c *Client) AddUserToGroup(ctx context.Context, orgId string, directoryId s
 // RemoveUserFromGroup Remove user from group
 //
 // Remove a user from a group. This removes any app access and permissions granted by this group, but the user may still be in other groups that grant the same app access and permissions.
+//
+// **Note:** Removing a user from the org-admins group through this API will no longer revoke organization admin access. To revoke the organization admin role, use the [Remove organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-revoke-post) instead. This applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 //
 // Corresponds with DELETE /v2/orgs/{orgId}/directories/{directoryId}/groups/{groupId}/memberships/{accountId} (the `RemoveUserFromGroup` operationId).
 func (c *Client) RemoveUserFromGroup(ctx context.Context, orgId string, directoryId string, groupId string, accountId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -6387,7 +6391,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 	//
-	// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+	// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 	//
 	// You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 	//
@@ -6402,7 +6406,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 	//
-	// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+	// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 	//
 	// You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 	//
@@ -6416,6 +6420,8 @@ type ClientWithResponsesInterface interface {
 	// RemoveUserFromGroupWithResponse Remove user from group
 	//
 	// Remove a user from a group. This removes any app access and permissions granted by this group, but the user may still be in other groups that grant the same app access and permissions.
+	//
+	// **Note:** Removing a user from the org-admins group through this API will no longer revoke organization admin access. To revoke the organization admin role, use the [Remove organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-revoke-post) instead. This applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -8297,7 +8303,7 @@ func (c *ClientWithResponses) GetGroupWithResponse(ctx context.Context, orgId Or
 //
 // Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 //
-// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 //
 // You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 //
@@ -8318,7 +8324,7 @@ func (c *ClientWithResponses) AddUserToGroupWithBodyWithResponse(ctx context.Con
 //
 // Add a user to a group. This gives the user the same app access and permissions as the group. The user must be in the same directory as the group.
 //
-// **Note:** Adding a user to the org-admin group through this API will return an error after the Units rollout. The org-admin group will no longer grant organization admin access after the rollout. To grant organization admin, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This applies to all organizations, not just unit organizations.
+// **Note:** Adding a user to the org-admins group through this API no longer grants organization admin access. To assign organization admin access, use the [Assign organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-assign-post) instead. This change applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 //
 // You can’t add a user to a group synced from an identity provider. Manage this group in your identity provider instead.
 //
@@ -8338,6 +8344,8 @@ func (c *ClientWithResponses) AddUserToGroupWithResponse(ctx context.Context, or
 // RemoveUserFromGroupWithResponse Remove user from group
 //
 // Remove a user from a group. This removes any app access and permissions granted by this group, but the user may still be in other groups that grant the same app access and permissions.
+//
+// **Note:** Removing a user from the org-admins group through this API will no longer revoke organization admin access. To revoke the organization admin role, use the [Remove organization-level role endpoint](https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-userid-role-assignments-revoke-post) instead. This applies to all organizations. For more information, see this [community post](https://community.atlassian.com/forums/discussion/3287720/coming-soon-use-direct-assignment-for-organization-admin-access).
 //
 // Returns a wrapper object for the known response body format(s).
 //
