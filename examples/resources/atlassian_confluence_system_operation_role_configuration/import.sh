@@ -1,0 +1,1 @@
+terraform import atlassian_confluence_system_operation_role_configuration.example SPACE_OWNER

@@ -167,12 +167,41 @@ func (c *Client) resolvedCloudID(ctx context.Context) (string, error) {
 	return c.cloudID, nil
 }
 
+// SiteCloudID returns the site's cloud id in every mode, discovering it from
+// site_url when it is not configured. Prefix needs it only on the gateway
+// route; this is for request bodies that name the site, such as GraphQL
+// fields that take a cloudId argument.
+func (c *Client) SiteCloudID(ctx context.Context) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cloudID == "" {
+		if c.site == nil {
+			return "", fmt.Errorf("discover cloud id: site_url is not configured; %s", c.cloudIDHint())
+		}
+		if err := c.discoverCloudIDLocked(ctx); err != nil {
+			return "", err
+		}
+	}
+	return c.cloudID, nil
+}
+
+// GatewayURL returns the api.atlassian.com base URL, or the test server's
+// URL under NewForTest.
+func (c *Client) GatewayURL() string { return c.options.gateway }
+
+// UsesGateway reports whether requests go through api.atlassian.com rather
+// than the site itself.
+func (c *Client) UsesGateway() bool { return c.usesGateway() }
+
 // cloudIDHint tells the operator how to recover from a failed discovery. Only
-// service_account can be given a cloud id directly; basic_auth with a scoped
-// API token always discovers it, so the remedy there is a correct site_url.
+// service_account can be given a cloud id directly; basic_auth always
+// discovers it, so the remedy there is a correct site_url.
 func (c *Client) cloudIDHint() string {
-	if c.mode == AuthBasicScopedAPIToken {
+	switch c.mode {
+	case AuthBasicScopedAPIToken:
 		return "check that site_url is the Confluence Cloud site the scoped API token belongs to"
+	case AuthBasic:
+		return "check that site_url is the Confluence Cloud site"
 	}
 	return "set service_account.cloud_id explicitly"
 }

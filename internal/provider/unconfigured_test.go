@@ -81,10 +81,11 @@ var (
 // clientImportIDs holds a valid import ID for each resource whose ImportState
 // calls the client; the others only write state.
 var clientImportIDs = map[string]string{
-	"atlassian_data_security_policy":                   "org,policy",
-	"atlassian_organization_policy":                    "org,policy",
-	"atlassian_confluence_space_principal_permissions": "123,user,abc",
-	"atlassian_confluence_space_role_assignment":       "123,USER,abc",
+	"atlassian_confluence_default_space_role_assignment": "GROUP,group-id",
+	"atlassian_data_security_policy":                     "org,policy",
+	"atlassian_organization_policy":                      "org,policy",
+	"atlassian_confluence_space_principal_permissions":   "123,user,abc",
+	"atlassian_confluence_space_role_assignment":         "123,USER,abc",
 }
 
 func TestResourcesWithoutProviderData(t *testing.T) {

@@ -513,11 +513,11 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 	t.Parallel()
 
 	p := New("test")()
-	if got := len(p.DataSources(context.Background())); got != 22 {
-		t.Fatalf("DataSources() length = %d, want 22", got)
+	if got := len(p.DataSources(context.Background())); got != 25 {
+		t.Fatalf("DataSources() length = %d, want 25", got)
 	}
-	if got := len(p.Resources(context.Background())); got != 16 {
-		t.Fatalf("Resources() length = %d, want 16", got)
+	if got := len(p.Resources(context.Background())); got != 19 {
+		t.Fatalf("Resources() length = %d, want 19", got)
 	}
 	resourceNames := map[string]bool{}
 	for _, constructor := range p.Resources(context.Background()) {
@@ -555,7 +555,7 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 	if !resourceNames["atlassian_confluence_space_principal_permissions"] {
 		t.Error("confluence space principal permissions resource is not registered")
 	}
-	for _, name := range []string{"atlassian_confluence_space_settings", "atlassian_confluence_space_property", "atlassian_confluence_space_default_classification_level", "atlassian_confluence_audit_retention_period"} {
+	for _, name := range []string{"atlassian_confluence_space_settings", "atlassian_confluence_space_property", "atlassian_confluence_space_default_classification_level", "atlassian_confluence_audit_retention_period", "atlassian_confluence_default_space_role_assignment", "atlassian_confluence_site_permission_group", "atlassian_confluence_system_operation_role_configuration"} {
 		if !resourceNames[name] {
 			t.Errorf("resource %q is not registered", name)
 		}
@@ -566,7 +566,7 @@ func TestProviderRegistersOrganizationTypes(t *testing.T) {
 		constructor().Metadata(context.Background(), datasource.MetadataRequest{ProviderTypeName: "atlassian"}, &response)
 		dataSourceNames[response.TypeName] = true
 	}
-	for _, name := range []string{"atlassian_organization_policy", "atlassian_organization_policies", "atlassian_organization_group", "atlassian_organization_groups", "atlassian_organization_user", "atlassian_organization_users", "atlassian_organization_workspaces", "atlassian_organization_user_role_assignments", "atlassian_organization_group_role_assignments", "atlassian_confluence_space", "atlassian_confluence_spaces", "atlassian_confluence_space_permission_assignments", "atlassian_confluence_space_role", "atlassian_confluence_space_roles", "atlassian_service_account", "atlassian_service_accounts", "atlassian_confluence_space_settings", "atlassian_confluence_space_property", "atlassian_confluence_space_properties", "atlassian_confluence_space_default_classification_level", "atlassian_confluence_classification_levels", "atlassian_confluence_audit_retention_period"} {
+	for _, name := range []string{"atlassian_organization_policy", "atlassian_organization_policies", "atlassian_organization_group", "atlassian_organization_groups", "atlassian_organization_user", "atlassian_organization_users", "atlassian_organization_workspaces", "atlassian_organization_user_role_assignments", "atlassian_organization_group_role_assignments", "atlassian_confluence_space", "atlassian_confluence_spaces", "atlassian_confluence_space_permission_assignments", "atlassian_confluence_space_role", "atlassian_confluence_space_roles", "atlassian_service_account", "atlassian_service_accounts", "atlassian_confluence_space_settings", "atlassian_confluence_space_property", "atlassian_confluence_space_properties", "atlassian_confluence_space_default_classification_level", "atlassian_confluence_classification_levels", "atlassian_confluence_audit_retention_period", "atlassian_confluence_default_space_role_assignments", "atlassian_confluence_site_permissions", "atlassian_confluence_system_operation_role_configurations"} {
 		if !dataSourceNames[name] {
 			t.Errorf("data source %q is not registered", name)
 		}

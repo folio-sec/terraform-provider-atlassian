@@ -1,0 +1,191 @@
+// Package graphql sends Confluence administration requests to the Atlassian
+// GraphQL gateway. It covers settings that have no operation in the public
+// Confluence REST API: site permissions, system operation roles, and the
+// default space role assignments.
+//
+// Requests are written by hand instead of generated. Atlassian publishes no
+// schema file for these fields and does not document them; the schema is
+// available only by introspection with a credential. A generator would
+// therefore run on a schema subset assembled by hand, which is no more
+// trustworthy than the typed structs in the service layer and could not be
+// refreshed in CI. Authentication, retries and HTTP error classification come
+// from the shared Confluence transport.
+package graphql
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence"
+)
+
+// maxResponseBytes bounds a response body. The largest response this package
+// reads is one page of site permission groups.
+const maxResponseBytes = 8 << 20
+
+// Client sends GraphQL operations through a configured Confluence transport.
+type Client struct {
+	base *confluence.Client
+}
+
+// New wraps a configured Confluence transport.
+func New(base *confluence.Client) *Client {
+	return &Client{base: base}
+}
+
+// CloudID returns the cloud id of the configured site, which fields scoped to
+// a site take as an argument.
+func (c *Client) CloudID(ctx context.Context) (string, error) {
+	cloudID, err := c.base.SiteCloudID(ctx)
+	if err != nil {
+		return "", fmt.Errorf("resolve cloud id: %w", err)
+	}
+	return cloudID, nil
+}
+
+// endpoint is the site's gateway path under unscoped basic auth, which is the
+// mode these fields were verified with. Every other mode authenticates only at
+// api.atlassian.com, so it is sent there; a service account token was refused
+// there for lacking the confluence:atlassian-external scope, and a scoped user
+// token was not tried.
+func (c *Client) endpoint() (string, error) {
+	if c.base.UsesGateway() {
+		return strings.TrimRight(c.base.GatewayURL(), "/") + "/graphql", nil
+	}
+	site := c.base.SiteURL()
+	if site == nil {
+		return "", fmt.Errorf("site_url is not configured")
+	}
+	return site.JoinPath("/gateway/api/graphql").String(), nil
+}
+
+// ResponseError reports the errors a GraphQL response listed at its top
+// level. The server parsed and answered the request, so the outcome is
+// settled: a mutation it rejected this way was not applied.
+type ResponseError struct {
+	Operation string
+	Messages  []string
+}
+
+func (e *ResponseError) Error() string {
+	return "GraphQL response listed errors: " + strings.Join(e.Messages, "; ")
+}
+
+// MutationError reports a mutation payload with success false. The server
+// reached the mutation and refused it.
+type MutationError struct {
+	Operation string
+	Messages  []string
+}
+
+func (e *MutationError) Error() string {
+	if len(e.Messages) == 0 {
+		return "GraphQL mutation did not succeed"
+	}
+	return "GraphQL mutation did not succeed: " + strings.Join(e.Messages, "; ")
+}
+
+// OutcomeMayBeAmbiguous reports whether a failed mutation may still have been
+// applied. Answers the server gave -- top-level errors, a payload that did
+// not succeed, a 4xx -- are settled, as is a request that was never sent.
+// Transport failures, 5xx and gateway routing failures are not.
+func OutcomeMayBeAmbiguous(err error) bool {
+	var responseErr *ResponseError
+	var mutationErr *MutationError
+	if errors.Is(err, confluence.ErrAuthorize) || errors.As(err, &responseErr) || errors.As(err, &mutationErr) {
+		return false
+	}
+	var httpErr *confluence.HTTPError
+	if !errors.As(err, &httpErr) {
+		return true
+	}
+	return httpErr.StatusCode >= http.StatusInternalServerError || httpErr.GatewayRouting
+}
+
+// Do sends one named operation and decodes its data into out. Errors are not
+// prefixed with the operation; the caller adds the context it knows. The
+// transport retries it on transport failures and 5xx; every operation this package sends
+// was measured to be idempotent, so a resent request cannot change the result.
+func (c *Client) Do(ctx context.Context, operation, query string, variables map[string]any, out any) error {
+	endpoint, err := c.endpoint()
+	if err != nil {
+		return err
+	}
+	if variables == nil {
+		variables = map[string]any{}
+	}
+	body, err := json.Marshal(map[string]any{"operationName": operation, "query": query, "variables": variables})
+	if err != nil {
+		return fmt.Errorf("encode request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("create request: %w", err)
+	}
+	if err := c.base.EditRequest(ctx, req); err != nil {
+		return fmt.Errorf("prepare request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.base.HTTPClient().Do(req)
+	if err != nil {
+		return fmt.Errorf("send request: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if err != nil {
+		return fmt.Errorf("read response: %w", err)
+	}
+	if err := confluence.CheckResponse(http.MethodPost, endpoint, resp.StatusCode, raw); err != nil {
+		return fmt.Errorf("check response: %w", err)
+	}
+	var envelope struct {
+		Data   json.RawMessage `json:"data"`
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return fmt.Errorf("decode response: %w", err)
+	}
+	if len(envelope.Errors) > 0 {
+		messages := make([]string, 0, len(envelope.Errors))
+		for _, e := range envelope.Errors {
+			messages = append(messages, e.Message)
+		}
+		return &ResponseError{Operation: operation, Messages: messages}
+	}
+	if len(envelope.Data) == 0 || string(envelope.Data) == "null" {
+		return fmt.Errorf("response had no data")
+	}
+	if err := json.Unmarshal(envelope.Data, out); err != nil {
+		return fmt.Errorf("decode data: %w", err)
+	}
+	return nil
+}
+
+// Payload is the result shape the mutations here share. Errors is null in some
+// payloads and an empty list in others when the mutation succeeds.
+type Payload struct {
+	Success bool `json:"success"`
+	Errors  []struct {
+		Message string `json:"message"`
+	} `json:"errors"`
+}
+
+// Check converts a payload that did not succeed into a MutationError.
+func (p Payload) Check(operation string) error {
+	if p.Success {
+		return nil
+	}
+	messages := make([]string, 0, len(p.Errors))
+	for _, e := range p.Errors {
+		messages = append(messages, e.Message)
+	}
+	return &MutationError{Operation: operation, Messages: messages}
+}
