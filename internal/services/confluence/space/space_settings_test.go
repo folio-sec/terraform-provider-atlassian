@@ -172,7 +172,8 @@ func TestSpaceSettingsCreate(t *testing.T) {
 			schemaResp, identityResp := resourceSchemas(t, subject)
 			plan := stateOf(t, schemaResp, &tt.plan)
 			resp := &resource.CreateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
-			subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+			config := stateOf(t, schemaResp, &spaceSettingsResourceModel{SpaceKey: tt.plan.SpaceKey, RouteOverrideEnabled: configured(tt.plan.RouteOverrideEnabled), ContentMode: configuredString(tt.plan.ContentMode)})
+			subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(config)}, resp)
 
 			if resp.Diagnostics.HasError() != tt.wantErr {
 				t.Fatalf("diagnostics = %v, wantErr %v", resp.Diagnostics, tt.wantErr)
@@ -185,6 +186,87 @@ func TestSpaceSettingsCreate(t *testing.T) {
 				t.Errorf("state null = %v, want %v", resp.State.Raw.IsNull(), tt.wantErr)
 			}
 		})
+	}
+}
+
+// configured returns the configuration a test plan stands for: values
+// unknown in the plan were left out of the configuration.
+func configured(value types.Bool) types.Bool {
+	if value.IsUnknown() {
+		return types.BoolNull()
+	}
+	return value
+}
+
+func configuredString(value types.String) types.String {
+	if value.IsUnknown() {
+		return types.StringNull()
+	}
+	return value
+}
+
+func TestSpaceSettingsUpdateStopsWhenAnOmittedSettingChanged(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fake, server := newRouteServer(t, map[string][]routeResponse{
+		"GET " + settingsRoute: {{status: http.StatusOK, body: `{"routeOverrideEnabled":false,"contentMode":"standard","_links":{}}`}},
+	})
+	subject := &spaceSettingsResource{client: NewService(newTestClient(t, server))}
+	schemaResp, identityResp := resourceSchemas(t, subject)
+	// route_override_enabled is omitted, so its planned true came from state.
+	plan := stateOf(t, schemaResp, &spaceSettingsResourceModel{SpaceKey: types.StringValue("~owner"), RouteOverrideEnabled: types.BoolValue(true), ContentMode: types.StringValue("compact")})
+	config := stateOf(t, schemaResp, &spaceSettingsResourceModel{SpaceKey: types.StringValue("~owner"), RouteOverrideEnabled: types.BoolNull(), ContentMode: types.StringValue("compact")})
+	resp := &resource.UpdateResponse{State: plan, Identity: emptyIdentity(identityResp)}
+	subject.Update(ctx, resource.UpdateRequest{Plan: tfsdk.Plan(plan), Config: tfsdk.Config(config), State: plan}, resp)
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("want an error for a setting changed since the plan")
+	}
+	if sent := fake.bodies("PUT " + settingsRoute); len(sent) != 0 {
+		t.Errorf("PUT bodies = %q, want none", sent)
+	}
+}
+
+func TestSpaceSettingsReadNotFoundRemoves(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	_, server := newRouteServer(t, map[string][]routeResponse{
+		"GET " + settingsRoute: {{status: http.StatusNotFound, body: `{"statusCode":404,"message":"No space with key"}`}},
+	})
+	subject := &spaceSettingsResource{client: NewService(newTestClient(t, server))}
+	schemaResp, identityResp := resourceSchemas(t, subject)
+	state := stateOf(t, schemaResp, &spaceSettingsResourceModel{SpaceKey: types.StringValue("~owner"), RouteOverrideEnabled: types.BoolValue(true), ContentMode: types.StringValue("compact")})
+	resp := &resource.ReadResponse{State: state, Identity: emptyIdentity(identityResp)}
+	subject.Read(ctx, resource.ReadRequest{State: state}, resp)
+	if resp.Diagnostics.HasError() || !resp.State.Raw.IsNull() {
+		t.Fatalf("diagnostics = %v, state null = %v; want removed", resp.Diagnostics, resp.State.Raw.IsNull())
+	}
+}
+
+func TestSpacePropertyReadNotFoundThenFound(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	_, server := newRouteServer(t, map[string][]routeResponse{
+		"GET " + propertyRoute: {
+			{status: http.StatusNotFound, body: `{"errors":[{"status":404,"code":"NOT_FOUND","title":"Not Found"}]}`},
+			{status: http.StatusOK, body: propertyBody(`2`, 3)},
+		},
+		"GET " + spaceRoute: {{status: http.StatusOK, body: spaceBody}},
+	})
+	subject := &spacePropertyResource{client: NewService(newTestClient(t, server))}
+	schemaResp, identityResp := resourceSchemas(t, subject)
+	state := stateOf(t, schemaResp, &spacePropertyResourceModel{
+		SpaceID: types.StringValue("229378"), ID: types.StringValue("77"), Key: types.StringValue("settings"),
+		Value: jsontypes.NewNormalizedValue(`1`), VersionNumber: types.Int64Value(1),
+	})
+	resp := &resource.ReadResponse{State: state, Identity: emptyIdentity(identityResp)}
+	subject.Read(ctx, resource.ReadRequest{State: state}, resp)
+	if resp.Diagnostics.HasError() || resp.State.Raw.IsNull() {
+		t.Fatalf("diagnostics = %v, state null = %v; want the property kept", resp.Diagnostics, resp.State.Raw.IsNull())
+	}
+	var got spacePropertyResourceModel
+	resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
+	if got.Value.ValueString() != "2" || got.VersionNumber.ValueInt64() != 3 {
+		t.Errorf("state = %s v%d, want 2 v3", got.Value.ValueString(), got.VersionNumber.ValueInt64())
 	}
 }
 

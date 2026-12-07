@@ -162,15 +162,16 @@ func (r *spacePropertyResource) Read(ctx context.Context, req resource.ReadReque
 	spaceID, propertyID := state.SpaceID.ValueString(), state.ID.ValueString()
 	current, err := r.client.GetSpacePropertyByID(ctx, spaceID, propertyID)
 	if confluence.IsNotFound(err) {
-		absent, verifyErr := r.spacePropertyAbsent(ctx, spaceID)
+		found, verifyErr := r.spacePropertyAfterNotFound(ctx, spaceID, propertyID)
 		if verifyErr != nil {
 			resp.Diagnostics.AddError("Unable to verify Confluence space property absence", verifyErr.Error())
 			return
 		}
-		if absent {
+		if found == nil {
 			resp.State.RemoveResource(ctx)
 			return
 		}
+		current, err = *found, nil
 	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read Confluence space property", err.Error())
@@ -181,14 +182,26 @@ func (r *spacePropertyResource) Read(ctx context.Context, req resource.ReadReque
 	resp.Diagnostics.Append(resp.Identity.Set(ctx, &spacePropertyIdentity{SpaceID: next.SpaceID, ID: next.ID})...)
 }
 
-// spacePropertyAbsent decides what a 404 for a property means. The API
-// documents the same status for a space the caller cannot view, so the
-// property counts as gone only when its space is still readable.
-func (r *spacePropertyResource) spacePropertyAbsent(ctx context.Context, spaceID string) (bool, error) {
+// spacePropertyAfterNotFound decides what a 404 for a property means. The
+// API documents the same status for a space the caller cannot view, so the
+// property counts as gone only when its space is readable and a property
+// read taken after that space read still returns 404: the space read says
+// nothing about the permissions behind the earlier property read. It
+// returns nil when the property is gone, or the property when the second
+// read finds it.
+func (r *spacePropertyResource) spacePropertyAfterNotFound(ctx context.Context, spaceID, propertyID string) (*SpaceProperty, error) {
 	if _, err := r.client.GetSpaceByID(ctx, spaceID); err != nil {
-		return false, fmt.Errorf("the property read returned 404, and its space could not be read to tell a deleted property from a space the credential cannot view. If the space itself was deleted, remove this resource with terraform state rm: %w", err)
+		return nil, fmt.Errorf("the property read returned 404, and its space could not be read to tell a deleted property from a space the credential cannot view. If the space itself was deleted, remove this resource with terraform state rm: %w", err)
 	}
-	return true, nil
+	property, err := r.client.GetSpacePropertyByID(ctx, spaceID, propertyID)
+	switch {
+	case err == nil:
+		return &property, nil
+	case confluence.IsNotFound(err):
+		return nil, nil
+	default:
+		return nil, fmt.Errorf("the property read returned 404 and its space is readable, but a second property read failed: %w", err)
+	}
 }
 
 func (r *spacePropertyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -270,8 +283,12 @@ func (r *spacePropertyResource) Delete(ctx context.Context, req resource.DeleteR
 		resp.Diagnostics.AddError("Unable to confirm Confluence space property deletion", fmt.Sprintf("%s; verification read failed: %s", err, readErr))
 		return
 	}
-	if _, verifyErr := r.spacePropertyAbsent(ctx, spaceID); verifyErr != nil {
+	found, verifyErr := r.spacePropertyAfterNotFound(ctx, spaceID, propertyID)
+	switch {
+	case verifyErr != nil:
 		resp.Diagnostics.AddError("Unable to confirm Confluence space property deletion", verifyErr.Error())
+	case found != nil:
+		resp.Diagnostics.AddError("Unable to delete Confluence space property", fmt.Sprintf("%s. The property is still readable.", err))
 	}
 }
 

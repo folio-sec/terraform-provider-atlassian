@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -18,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -100,47 +102,40 @@ func (r *spaceSettingsResource) Configure(_ context.Context, req resource.Config
 }
 
 func (r *spaceSettingsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	if r.client == nil {
-		providerdata.AddNotConfiguredError(&resp.Diagnostics)
-		return
-	}
-	var plan spaceSettingsResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	next, diagnostics := r.apply(ctx, plan)
-	resp.Diagnostics.Append(diagnostics...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &next)...)
-	resp.Diagnostics.Append(resp.Identity.Set(ctx, &spaceSettingsIdentity{SpaceKey: next.SpaceKey})...)
+	r.write(ctx, req.Plan, req.Config, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 func (r *spaceSettingsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	r.write(ctx, req.Plan, req.Config, &resp.State, resp.Identity, &resp.Diagnostics)
+}
+
+// write runs apply for Create and Update, which differ only in their
+// request and response types.
+func (r *spaceSettingsResource) write(ctx context.Context, planIn tfsdk.Plan, configIn tfsdk.Config, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
 	if r.client == nil {
-		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		providerdata.AddNotConfiguredError(diagnostics)
 		return
 	}
-	var plan spaceSettingsResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
+	var plan, config spaceSettingsResourceModel
+	diagnostics.Append(planIn.Get(ctx, &plan)...)
+	diagnostics.Append(configIn.Get(ctx, &config)...)
+	if diagnostics.HasError() {
 		return
 	}
-	next, diagnostics := r.apply(ctx, plan)
-	resp.Diagnostics.Append(diagnostics...)
-	if resp.Diagnostics.HasError() {
+	next, applyDiagnostics := r.apply(ctx, plan, config)
+	diagnostics.Append(applyDiagnostics...)
+	if diagnostics.HasError() {
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &next)...)
-	resp.Diagnostics.Append(resp.Identity.Set(ctx, &spaceSettingsIdentity{SpaceKey: next.SpaceKey})...)
+	diagnostics.Append(state.Set(ctx, &next)...)
+	diagnostics.Append(identity.Set(ctx, &spaceSettingsIdentity{SpaceKey: next.SpaceKey})...)
 }
 
 // apply sends the configured settings and returns what a read shows
 // afterwards. Create and Update share it because the API has one write
-// operation for both.
-func (r *spaceSettingsResource) apply(ctx context.Context, plan spaceSettingsResourceModel) (spaceSettingsResourceModel, diag.Diagnostics) {
+// operation for both. config tells configured settings apart from planned
+// values that UseStateForUnknown carried over from state.
+func (r *spaceSettingsResource) apply(ctx context.Context, plan, config spaceSettingsResourceModel) (spaceSettingsResourceModel, diag.Diagnostics) {
 	var diagnostics diag.Diagnostics
 	if r.client == nil {
 		providerdata.AddNotConfiguredError(&diagnostics)
@@ -156,13 +151,26 @@ func (r *spaceSettingsResource) apply(ctx context.Context, plan spaceSettingsRes
 		diagnostics.AddError("Unable to read Confluence space settings", err.Error())
 		return spaceSettingsResourceModel{}, diagnostics
 	}
+	// An unconfigured setting whose value was carried over from state has
+	// been promised in the plan. If another editor changed it after the
+	// refresh, sending the read value would break that promise and sending
+	// the planned value would revert their change, so the apply stops.
+	if config.RouteOverrideEnabled.IsNull() && knownBool(plan.RouteOverrideEnabled) && plan.RouteOverrideEnabled.ValueBool() != before.RouteOverrideEnabled {
+		diagnostics.AddError("Confluence space settings changed since the plan", fmt.Sprintf("route_override_enabled of space %q changed outside Terraform after the plan was made. Run terraform plan again.", spaceKey))
+	}
+	if config.ContentMode.IsNull() && knownString(plan.ContentMode) && (before.ContentMode == nil || plan.ContentMode.ValueString() != *before.ContentMode) {
+		diagnostics.AddError("Confluence space settings changed since the plan", fmt.Sprintf("content_mode of space %q changed outside Terraform after the plan was made. Run terraform plan again.", spaceKey))
+	}
+	if diagnostics.HasError() {
+		return spaceSettingsResourceModel{}, diagnostics
+	}
 	routeOverrideEnabled := before.RouteOverrideEnabled
-	if knownBool(plan.RouteOverrideEnabled) {
-		routeOverrideEnabled = plan.RouteOverrideEnabled.ValueBool()
+	if knownBool(config.RouteOverrideEnabled) {
+		routeOverrideEnabled = config.RouteOverrideEnabled.ValueBool()
 	}
 	update := UpdateSpaceSettingsRequest{RouteOverrideEnabled: &routeOverrideEnabled, ContentMode: before.ContentMode}
-	if knownString(plan.ContentMode) {
-		value := plan.ContentMode.ValueString()
+	if knownString(config.ContentMode) {
+		value := config.ContentMode.ValueString()
 		update.ContentMode = &value
 	}
 	if err := r.client.UpdateSpaceSettings(ctx, spaceKey, update); err != nil {
@@ -195,6 +203,14 @@ func (r *spaceSettingsResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 	current, err := r.client.GetSpaceSettings(ctx, state.SpaceKey.ValueString())
+	// A 404 may mean a deleted space or one the credential cannot view, and
+	// neither getSpaces nor any other read tells them apart by key. Removing
+	// the resource is safe either way: the create it plans begins with a read
+	// that fails before any write when the space cannot be viewed.
+	if confluence.IsNotFound(err) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read Confluence space settings", err.Error())
 		return
