@@ -1339,8 +1339,11 @@ type ClientInterface interface {
 	// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 	// for a specific space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Corresponds with DELETE /spaces/{id}/classification-level/default (the `DeleteSpaceDefaultClassificationLevel` operationId).
 	DeleteSpaceDefaultClassificationLevel(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1361,8 +1364,11 @@ type ClientInterface interface {
 	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 	// for a specific space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -1374,8 +1380,11 @@ type ClientInterface interface {
 	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 	// for a specific space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -1793,8 +1802,11 @@ func (c *Client) GetSpaceById(ctx context.Context, id string, params *GetSpaceBy
 // Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 // for a specific space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// Permission to access the Confluence site ('Can use' global permission) and
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Corresponds with DELETE /spaces/{id}/classification-level/default (the `DeleteSpaceDefaultClassificationLevel` operationId).
 func (c *Client) DeleteSpaceDefaultClassificationLevel(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -1835,8 +1847,11 @@ func (c *Client) GetSpaceDefaultClassificationLevel(ctx context.Context, id stri
 // Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 // for a specific space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// Permission to access the Confluence site ('Can use' global permission) and
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes any type of body and a specified content type.
 //
@@ -1858,8 +1873,11 @@ func (c *Client) PutSpaceDefaultClassificationLevelWithBody(ctx context.Context,
 // Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 // for a specific space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// Permission to access the Confluence site ('Can use' global permission) and
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -3611,8 +3629,11 @@ type ClientWithResponsesInterface interface {
 	// Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 	// for a specific space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -3637,8 +3658,11 @@ type ClientWithResponsesInterface interface {
 	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 	// for a specific space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -3650,8 +3674,11 @@ type ClientWithResponsesInterface interface {
 	// Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 	// for a specific space.
 	//
-	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+	// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+	// Permission to access the Confluence site ('Can use' global permission) and
+	// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+	//
+	// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -5150,8 +5177,11 @@ func (c *ClientWithResponses) GetSpaceByIdWithResponse(ctx context.Context, id s
 // Returns the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 // for a specific space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// Permission to access the Confluence site ('Can use' global permission) and
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -5188,8 +5218,11 @@ func (c *ClientWithResponses) GetSpaceDefaultClassificationLevelWithResponse(ctx
 // Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 // for a specific space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// Permission to access the Confluence site ('Can use' global permission) and
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -5207,8 +5240,11 @@ func (c *ClientWithResponses) PutSpaceDefaultClassificationLevelWithBodyWithResp
 // Update the [default classification level](https://support.atlassian.com/security-and-access-policies/docs/what-is-a-default-classification-level/)
 // for a specific space.
 //
-// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// 'Permission to access the Confluence site ('Can use' global permission) and 'Admin' permission for the space.
+// **[Permissions](https://support.atlassian.com/confluence-cloud/docs/what-are-confluences-roles/) required**:
+// Permission to access the Confluence site ('Can use' global permission) and
+// [`manage/space`](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) permission for the space.
+//
+// **Note:** To find the display name for each permission ID, call the [Get available space permissions](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-space-permissions/#api-space-permissions-get) API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
