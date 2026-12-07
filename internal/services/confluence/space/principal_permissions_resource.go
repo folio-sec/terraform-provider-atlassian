@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
@@ -177,6 +178,10 @@ func (r *principalPermissionsResource) ValidateConfig(ctx context.Context, req r
 }
 
 func (r *principalPermissionsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var plan principalPermissionsState
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
@@ -232,6 +237,10 @@ func (r *principalPermissionsResource) Create(ctx context.Context, req resource.
 }
 
 func (r *principalPermissionsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var state principalPermissionsState
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
@@ -275,6 +284,10 @@ func (r *principalPermissionsResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *principalPermissionsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var plan principalPermissionsState
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
@@ -326,6 +339,10 @@ func (r *principalPermissionsResource) Update(ctx context.Context, req resource.
 }
 
 func (r *principalPermissionsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var state principalPermissionsState
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
@@ -357,6 +374,10 @@ func (r *principalPermissionsResource) Delete(ctx context.Context, req resource.
 func (r *principalPermissionsResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	identity, ok := parsePermissionsImport(ctx, req, resp)
 	if !ok {
+		return
+	}
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
 		return
 	}
 	space, err := r.client.GetSpaceByID(ctx, identity.SpaceID.ValueString())

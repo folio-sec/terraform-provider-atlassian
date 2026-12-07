@@ -11,6 +11,7 @@ import (
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client/admin/control/generated"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -171,6 +172,10 @@ func operationContext(ctx context.Context, value types.String, diagnostics *diag
 }
 
 func (r *dataSecurityPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var model resourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &model)...)
 	desired, diagnostics := planValues(ctx, model, false)
@@ -206,6 +211,10 @@ func (r *dataSecurityPolicyResource) Create(ctx context.Context, req resource.Cr
 }
 
 func (r *dataSecurityPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var model resourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &model)...)
 	if resp.Diagnostics.HasError() {
@@ -233,6 +242,10 @@ func (r *dataSecurityPolicyResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *dataSecurityPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var model, prior resourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &model)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
@@ -268,6 +281,10 @@ func (r *dataSecurityPolicyResource) Update(ctx context.Context, req resource.Up
 }
 
 func (r *dataSecurityPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
 	var model resourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &model)...)
 	opCtx, cancel := operationContext(ctx, model.DeleteTimeout, &resp.Diagnostics)
@@ -377,6 +394,10 @@ func (r *dataSecurityPolicyResource) ImportState(ctx context.Context, req resour
 	identity, diagnostics := importIdentity(ctx, req)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
 		return
 	}
 	policy, err := r.client.GetDataSecurityPolicy(ctx, identity.OrganizationID.ValueString(), identity.PolicyID.ValueString())
