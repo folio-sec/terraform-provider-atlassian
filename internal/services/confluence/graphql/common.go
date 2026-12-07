@@ -40,10 +40,11 @@ func configuredService(providerData any, diagnostics *diag.Diagnostics) *Service
 }
 
 // errOrSucceeded describes a mutation's outcome for a confirmation error: the
-// ambiguous error it returned, or that it reported success.
+// error it returned, which did not settle whether it was applied, or that it
+// reported success.
 func errOrSucceeded(err error) string {
 	if err != nil {
-		return fmt.Sprintf("the mutation outcome was ambiguous (%s)", err)
+		return fmt.Sprintf("the mutation returned an error that does not settle whether it was applied (%s)", err)
 	}
 	return "the mutation reported success"
 }

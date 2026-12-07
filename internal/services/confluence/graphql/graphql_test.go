@@ -3,9 +3,11 @@ package graphql
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -19,7 +21,9 @@ import (
 )
 
 // fakeGraphQL answers POST /gateway/api/graphql by operation name. Each
-// operation has a queue of response bodies; the last one repeats.
+// operation has a queue of response bodies; the last one repeats. A body
+// "!503" answers with that HTTP status instead; the transport retries a 5xx,
+// so a status meant to outlast the retries should be the last in its queue.
 type fakeGraphQL struct {
 	t         *testing.T
 	mu        sync.Mutex
@@ -78,6 +82,12 @@ func (f *fakeGraphQL) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		next, f.responses[body.OperationName] = queue[0], queue[1:]
 	}
 	f.mu.Unlock()
+	if strings.HasPrefix(next, "!") {
+		status, _ := strconv.Atoi(next[1:])
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{}`))
+		return
+	}
 	_, _ = w.Write([]byte(next))
 }
 
@@ -339,7 +349,7 @@ func TestSystemOperationRoleConfiguration(t *testing.T) {
 	ctx := context.Background()
 	fake, service := newFakeGraphQL(t, map[string][]string{
 		"SetSystemOperationRoleConfiguration": {`{"data":{"confluence_setSystemOperationRoleConfiguration":{"success":true,"errors":[]}}}`},
-		"SystemOperationRoleConfigurations":   {sysOpsWith(`"viewer"`), sysOpsWith(`null`)},
+		"SystemOperationRoleConfigurations":   {sysOpsWith(`null`), sysOpsWith(`"viewer"`), sysOpsWith(`null`)},
 	})
 	subject := &systemOperationRoleConfigurationResource{client: service}
 	schemaResp, identityResp := schemas(t, subject)
@@ -380,10 +390,12 @@ func TestErrorClassification(t *testing.T) {
 		body          string
 		wantAmbiguous bool
 	}{
-		"top-level errors are an answer": {status: http.StatusOK, body: `{"errors":[{"message":"Operation not supported"}]}`},
-		"a refused payload is an answer": {status: http.StatusOK, body: `{"data":{"deleteDefaultSpaceRoleAssignments":{"success":false,"errors":[{"message":"no"}]}}}`},
-		"a 400 is an answer":             {status: http.StatusBadRequest, body: `{"message":"bad"}`},
-		"a 503 may have been applied":    {status: http.StatusServiceUnavailable, body: `{}`, wantAmbiguous: true},
+		// Only rejected input was observed as top-level errors; the gateway
+		// may report a downstream failure the same way.
+		"top-level errors do not settle it": {status: http.StatusOK, body: `{"errors":[{"message":"Operation not supported"}]}`, wantAmbiguous: true},
+		"a refused payload is an answer":    {status: http.StatusOK, body: `{"data":{"deleteDefaultSpaceRoleAssignments":{"success":false,"errors":[{"message":"no"}]}}}`},
+		"a 400 is an answer":                {status: http.StatusBadRequest, body: `{"message":"bad"}`},
+		"a 503 may have been applied":       {status: http.StatusServiceUnavailable, body: `{}`, wantAmbiguous: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -409,3 +421,189 @@ func TestErrorClassification(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+func TestDefaultSpaceRoleAssignmentCreateUnsettled(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		set       string
+		reads     []string
+		wantErr   bool
+		wantState bool
+		wantRole  string
+	}{
+		"5xx but the read confirms": {set: "!503", reads: []string{noDefaults, groupDefault}, wantState: true, wantRole: "viewer"},
+		// Nothing confirms the outcome, so the principal is recorded with an
+		// unknown role instead of being left outside state.
+		"5xx and the read fails":                      {set: "!503", reads: []string{noDefaults, "!503"}, wantErr: true, wantState: true},
+		"top-level errors and the read shows nothing": {set: `{"errors":[{"message":"downstream timeout"}]}`, reads: []string{noDefaults}, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			_, service := newFakeGraphQL(t, map[string][]string{
+				"DefaultSpaceRoleAssignments":    tt.reads,
+				"SetDefaultSpaceRoleAssignments": {tt.set},
+			})
+			subject := &defaultSpaceRoleAssignmentResource{client: service}
+			schemaResp, identityResp := schemas(t, subject)
+			plan := stateOf(t, schemaResp, ptr(defaultModel(t, "viewer")))
+			resp := &resource.CreateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+			subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+			if resp.Diagnostics.HasError() != tt.wantErr || resp.State.Raw.IsNull() == tt.wantState {
+				t.Fatalf("diagnostics = %v, state null = %v", resp.Diagnostics, resp.State.Raw.IsNull())
+			}
+			if !tt.wantState {
+				return
+			}
+			var got defaultSpaceRoleAssignmentModel
+			resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
+			if got.ID.ValueString() != "GROUP,g1" || got.RoleID.ValueString() != tt.wantRole {
+				t.Errorf("state = %v %v, want GROUP,g1 role %q", got.ID, got.RoleID, tt.wantRole)
+			}
+		})
+	}
+}
+
+func TestSitePermissionGroupApplyUnsettled(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		add         string
+		final       string
+		wantErr     bool
+		wantRemoves int
+	}{
+		// The add timed out but was applied: the removal still runs and the
+		// read settles it.
+		"5xx add, read matches": {add: "!503", final: sitePerms(otherGroup, g1CreateOnly), wantRemoves: 1},
+		// The server refused the add, so nothing more is sent.
+		"refused add": {add: "!400", final: sitePerms(otherGroup, g1Personal), wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			fake, service := newFakeGraphQL(t, map[string][]string{
+				"SitePermissionGroups": {sitePerms(otherGroup, g1Personal), tt.final},
+				"UpdateSitePermission": {tt.add, siteUpdated},
+			})
+			subject := &sitePermissionGroupResource{client: service}
+			schemaResp, identityResp := schemas(t, subject)
+			plan := stateOf(t, schemaResp, ptr(siteGroupModel(t, createSpace)))
+			resp := &resource.UpdateResponse{State: plan, Identity: emptyIdentity(identityResp)}
+			subject.Update(ctx, resource.UpdateRequest{Plan: tfsdk.Plan(plan), State: plan}, resp)
+			if resp.Diagnostics.HasError() != tt.wantErr {
+				t.Fatalf("diagnostics = %v, wantErr %v", resp.Diagnostics, tt.wantErr)
+			}
+			removes := 0
+			for _, call := range fake.calls("UpdateSitePermission") {
+				if _, ok := call["input"].(map[string]any)["permissionsToRemove"]; ok {
+					removes++
+				}
+			}
+			if removes != tt.wantRemoves {
+				t.Errorf("removals = %d, want %d", removes, tt.wantRemoves)
+			}
+			// State holds what the server reported, not the plan.
+			var got sitePermissionGroupModel
+			resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
+			ops, _ := operationsFromSet(ctx, got.Operations)
+			want := []SiteOperation{createSpace}
+			if tt.wantErr {
+				want = []SiteOperation{personalUse}
+			}
+			if !sameOperations(ops, want) {
+				t.Errorf("state operations = %v, want %v", ops, want)
+			}
+		})
+	}
+}
+
+func TestSystemOperationRoleConfigurationCreateRefusesOverride(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fake, service := newFakeGraphQL(t, map[string][]string{"SystemOperationRoleConfigurations": {sysOpsWith(`"admin"`)}})
+	subject := &systemOperationRoleConfigurationResource{client: service}
+	schemaResp, identityResp := schemas(t, subject)
+	plan := stateOf(t, schemaResp, &systemOperationRoleConfigurationModel{SystemOperation: types.StringValue("RECOVER_SPACE"), RoleID: types.StringValue("admin"), DefaultRoleID: types.StringUnknown()})
+	resp := &resource.CreateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+	subject.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan(plan)}, resp)
+	if !resp.Diagnostics.HasError() || len(fake.calls("SetSystemOperationRoleConfiguration")) != 0 {
+		t.Fatalf("diagnostics = %v; want a refusal without a write", resp.Diagnostics)
+	}
+}
+
+func TestImportValidation(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	tests := map[string]struct {
+		subject interface {
+			resource.Resource
+			resource.ResourceWithIdentity
+			resource.ResourceWithImportState
+		}
+		id string
+	}{
+		"default role without a principal id": {subject: &defaultSpaceRoleAssignmentResource{}, id: "GROUP"},
+		"default role for a guest":            {subject: &defaultSpaceRoleAssignmentResource{}, id: "GUEST,a1"},
+		"default role with a blank id":        {subject: &defaultSpaceRoleAssignmentResource{}, id: "GROUP, "},
+		"site permission with a blank group":  {subject: &sitePermissionGroupResource{}, id: " "},
+		"excluded system operation":           {subject: &systemOperationRoleConfigurationResource{}, id: "FALLBACK_ROLE"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			schemaResp, identityResp := schemas(t, tt.subject)
+			resp := &resource.ImportStateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+			tt.subject.ImportState(ctx, resource.ImportStateRequest{ID: tt.id}, resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatalf("import %q succeeded, want a validation error", tt.id)
+			}
+		})
+	}
+}
+
+func TestImportByIdentity(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	subject := &systemOperationRoleConfigurationResource{}
+	schemaResp, identityResp := schemas(t, subject)
+	identity := emptyIdentity(identityResp)
+	if diags := identity.Set(ctx, &systemOperationIdentity{SystemOperation: types.StringValue(" SPACE_OWNER ")}); diags.HasError() {
+		t.Fatal(diags)
+	}
+	resp := &resource.ImportStateResponse{State: emptyState(schemaResp), Identity: emptyIdentity(identityResp)}
+	subject.ImportState(ctx, resource.ImportStateRequest{Identity: identity}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("diagnostics = %v", resp.Diagnostics)
+	}
+	var got systemOperationIdentity
+	resp.Diagnostics.Append(resp.Identity.Get(ctx, &got)...)
+	if got.SystemOperation.ValueString() != "SPACE_OWNER" {
+		t.Errorf("identity = %q, want SPACE_OWNER", got.SystemOperation.ValueString())
+	}
+}
+
+func TestPaginationFollowsCursor(t *testing.T) {
+	t.Parallel()
+	fake, service := newFakeGraphQL(t, map[string][]string{
+		"SitePermissionGroups": {
+			`{"data":{"sitePermissions":{"groups":{"nodes":[` + g1Personal + `],"pageInfo":{"hasNextPage":true,"endCursor":"1"}}}}}`,
+			`{"data":{"sitePermissions":{"groups":{"nodes":[` + otherGroup + `],"pageInfo":{"hasNextPage":false,"endCursor":"2"}}}}}`,
+		},
+	})
+	groups, err := service.GetSitePermissionGroups(context.Background())
+	if err != nil || len(groups) != 2 {
+		t.Fatalf("groups = %v, err = %v; want both pages", groups, err)
+	}
+	if calls := fake.calls("SitePermissionGroups"); len(calls) != 2 || calls[1]["after"] != "1" {
+		t.Errorf("calls = %v, want the second to start after cursor 1", calls)
+	}
+}
+
+func TestNotSentIsSettled(t *testing.T) {
+	t.Parallel()
+	if gqlclient.OutcomeMayBeAmbiguous(fmt.Errorf("op: %w", gqlclient.ErrNotSent)) {
+		t.Error("a request that was never sent must not be ambiguous")
+	}
+}

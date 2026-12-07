@@ -3,12 +3,12 @@
 page_title: "atlassian_confluence_system_operation_role_configuration Resource - atlassian"
 subcategory: "Confluence"
 description: |-
-  Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (SPACE_OWNER). Every system operation always has a role, so creating this resource overrides the current one; declare each operation at most once.
+  Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (SPACE_OWNER). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.
 ---
 
 # atlassian_confluence_system_operation_role_configuration (Resource)
 
-Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Every system operation always has a role, so creating this resource overrides the current one; declare each operation at most once.
+Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.
 
 This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They were verified only with `basic_auth` and an unscoped API token; a service account was refused for lacking the `confluence:atlassian-external` scope, and a scoped API token was not tried.
 

@@ -44,7 +44,7 @@ func New(base *confluence.Client) *Client {
 func (c *Client) CloudID(ctx context.Context) (string, error) {
 	cloudID, err := c.base.SiteCloudID(ctx)
 	if err != nil {
-		return "", fmt.Errorf("resolve cloud id: %w", err)
+		return "", fmt.Errorf("%w: resolve cloud id: %w", ErrNotSent, err)
 	}
 	return cloudID, nil
 }
@@ -65,9 +65,15 @@ func (c *Client) endpoint() (string, error) {
 	return site.JoinPath("/gateway/api/graphql").String(), nil
 }
 
+// ErrNotSent marks a failure before the request left this client, such as a
+// missing site URL or an unresolvable cloud id. Nothing reached the server.
+var ErrNotSent = errors.New("request not sent")
+
 // ResponseError reports the errors a GraphQL response listed at its top
-// level. The server parsed and answered the request, so the outcome is
-// settled: a mutation it rejected this way was not applied.
+// level. Only rejected input -- an unsupported operation pair -- was observed
+// to arrive this way, and it was not applied. The gateway federates several
+// services and may report a downstream failure the same way, so whether a
+// mutation ran is not settled by this error.
 type ResponseError struct {
 	Operation string
 	Messages  []string
@@ -92,13 +98,12 @@ func (e *MutationError) Error() string {
 }
 
 // OutcomeMayBeAmbiguous reports whether a failed mutation may still have been
-// applied. Answers the server gave -- top-level errors, a payload that did
-// not succeed, a 4xx -- are settled, as is a request that was never sent.
-// Transport failures, 5xx and gateway routing failures are not.
+// applied. A request that was never sent, a payload in which the mutation
+// itself reported no success, and a 4xx are settled. Transport failures, 5xx,
+// gateway routing failures and top-level GraphQL errors are not.
 func OutcomeMayBeAmbiguous(err error) bool {
-	var responseErr *ResponseError
 	var mutationErr *MutationError
-	if errors.Is(err, confluence.ErrAuthorize) || errors.As(err, &responseErr) || errors.As(err, &mutationErr) {
+	if errors.Is(err, ErrNotSent) || errors.Is(err, confluence.ErrAuthorize) || errors.As(err, &mutationErr) {
 		return false
 	}
 	var httpErr *confluence.HTTPError
@@ -110,23 +115,24 @@ func OutcomeMayBeAmbiguous(err error) bool {
 
 // Do sends one named operation and decodes its data into out. Errors are not
 // prefixed with the operation; the caller adds the context it knows. The
-// transport retries it on transport failures and 5xx; every operation this package sends
-// was measured to be idempotent, so a resent request cannot change the result.
+// transport retries it on transport failures and 5xx; every operation this
+// package sends was measured to be idempotent, so a resent request cannot
+// change the result.
 func (c *Client) Do(ctx context.Context, operation, query string, variables map[string]any, out any) error {
 	endpoint, err := c.endpoint()
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrNotSent, err)
 	}
 	if variables == nil {
 		variables = map[string]any{}
 	}
 	body, err := json.Marshal(map[string]any{"operationName": operation, "query": query, "variables": variables})
 	if err != nil {
-		return fmt.Errorf("encode request: %w", err)
+		return fmt.Errorf("%w: encode request: %w", ErrNotSent, err)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("create request: %w", err)
+		return fmt.Errorf("%w: create request: %w", ErrNotSent, err)
 	}
 	if err := c.base.EditRequest(ctx, req); err != nil {
 		return fmt.Errorf("prepare request: %w", err)

@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -119,7 +120,7 @@ func (r *sitePermissionGroupResource) Create(ctx context.Context, req resource.C
 		resp.Diagnostics.AddError("Confluence site permissions already exist", fmt.Sprintf("Group %s already holds site permissions. Import it instead of adopting permissions Terraform does not own.", groupID))
 		return
 	}
-	r.apply(ctx, plan, nil, &resp.State, resp.Identity, &resp.Diagnostics)
+	r.apply(ctx, plan, nil, true, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 func (r *sitePermissionGroupResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -144,38 +145,50 @@ func (r *sitePermissionGroupResource) Update(ctx context.Context, req resource.U
 	if current != nil {
 		held = current.Operations
 	}
-	r.apply(ctx, plan, held, &resp.State, resp.Identity, &resp.Diagnostics)
+	r.apply(ctx, plan, held, false, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 // apply brings the group from held to the planned operations, adding before
 // removing, and confirms the result with a read. Whatever the read observed is
 // written to state, so operations that were applied are never left outside
-// Terraform's knowledge.
-func (r *sitePermissionGroupResource) apply(ctx context.Context, plan sitePermissionGroupModel, held []SiteOperation, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
+// Terraform's knowledge. creating marks a Create, whose state starts empty.
+func (r *sitePermissionGroupResource) apply(ctx context.Context, plan sitePermissionGroupModel, held []SiteOperation, creating bool, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
 	groupID := plan.GroupID.ValueString()
 	want, d := operationsFromSet(ctx, plan.Operations)
 	diagnostics.Append(d...)
 	if diagnostics.HasError() {
 		return
 	}
+	stateIdentity := &sitePermissionGroupIdentity{GroupID: plan.GroupID}
+	// The removal is a delta of operations the plan does not want, so it is
+	// safe to send even when the add's outcome is unsettled. Only an add the
+	// server settled as refused stops it.
 	mutationErr := r.client.AddSitePermissionGroupOperations(ctx, groupID, difference(want, held))
-	if mutationErr == nil {
-		mutationErr = r.client.RemoveSitePermissionGroupOperations(ctx, groupID, difference(held, want))
+	if mutationErr == nil || gqlclient.OutcomeMayBeAmbiguous(mutationErr) {
+		if removeErr := r.client.RemoveSitePermissionGroupOperations(ctx, groupID, difference(held, want)); removeErr != nil {
+			mutationErr = errors.Join(mutationErr, removeErr)
+		}
 	}
 	actual, readErr := r.find(ctx, groupID)
-	if readErr == nil && actual != nil {
+	switch {
+	case readErr == nil && actual != nil:
 		observed, d := operationsSet(ctx, actual.Operations)
 		diagnostics.Append(d...)
 		diagnostics.Append(state.Set(ctx, &sitePermissionGroupModel{GroupID: plan.GroupID, Operations: observed})...)
-		diagnostics.Append(identity.Set(ctx, &sitePermissionGroupIdentity{GroupID: plan.GroupID})...)
-		if mutationErr == nil && sameOperations(actual.Operations, want) {
+		diagnostics.Append(identity.Set(ctx, stateIdentity)...)
+		if sameOperations(actual.Operations, want) {
 			return
 		}
-	}
-	if readErr == nil && actual == nil {
-		// Update starts from the planned state; a read that found nothing
-		// must not leave that plan recorded as fact.
+	case readErr == nil:
+		// The read proves the group holds no site permission.
 		state.RemoveResource(ctx)
+	case creating && (mutationErr == nil || gqlclient.OutcomeMayBeAmbiguous(mutationErr)):
+		// The operations may have been granted and nothing confirms either
+		// way. Create checked that the group held none, so whatever it holds
+		// later was granted here: record the group with unknown operations
+		// for the next refresh to settle.
+		diagnostics.Append(state.Set(ctx, &sitePermissionGroupModel{GroupID: plan.GroupID, Operations: types.SetUnknown(types.ObjectType{AttrTypes: siteOperationAttributeTypes()})})...)
+		diagnostics.Append(identity.Set(ctx, stateIdentity)...)
 	}
 	switch {
 	case mutationErr != nil && !gqlclient.OutcomeMayBeAmbiguous(mutationErr):

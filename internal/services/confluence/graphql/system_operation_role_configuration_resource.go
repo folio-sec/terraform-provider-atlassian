@@ -57,7 +57,7 @@ func (r *systemOperationRoleConfigurationResource) Metadata(_ context.Context, r
 
 func (r *systemOperationRoleConfigurationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Every system operation always has a role, so creating this resource overrides the current one; declare each operation at most once.\n\n" +
+		MarkdownDescription: "Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.\n\n" +
 			apiNote + "Destroying the resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role." + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"system_operation": schema.StringAttribute{
@@ -88,17 +88,38 @@ func (r *systemOperationRoleConfigurationResource) Configure(_ context.Context, 
 }
 
 func (r *systemOperationRoleConfigurationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	r.write(ctx, req.Plan, &resp.State, resp.Identity, &resp.Diagnostics)
+	if r.client == nil {
+		providerdata.AddNotConfiguredError(&resp.Diagnostics)
+		return
+	}
+	var plan systemOperationRoleConfigurationModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// Destroy clears the override, so creating over one set outside
+	// Terraform would replace it now and erase it later.
+	existing, err := r.find(ctx, plan.SystemOperation.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Unable to check existing Confluence system operation role", err.Error())
+		return
+	}
+	if existing != nil && existing.RoleID != nil {
+		resp.Diagnostics.AddError("Confluence system operation role is already overridden", fmt.Sprintf("%s already has the role override %s. Import it instead of replacing an override Terraform does not own.", plan.SystemOperation.ValueString(), *existing.RoleID))
+		return
+	}
+	r.write(ctx, req.Plan, true, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 func (r *systemOperationRoleConfigurationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	r.write(ctx, req.Plan, &resp.State, resp.Identity, &resp.Diagnostics)
+	r.write(ctx, req.Plan, false, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 // write sets the override and confirms it with a read. Whatever the read
 // observed is written to state, so an override that was applied is never left
-// outside Terraform's knowledge.
-func (r *systemOperationRoleConfigurationResource) write(ctx context.Context, planIn tfsdk.Plan, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
+// outside Terraform's knowledge. creating marks a Create, whose state starts
+// empty.
+func (r *systemOperationRoleConfigurationResource) write(ctx context.Context, planIn tfsdk.Plan, creating bool, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
 	if r.client == nil {
 		providerdata.AddNotConfiguredError(diagnostics)
 		return
@@ -115,12 +136,23 @@ func (r *systemOperationRoleConfigurationResource) write(ctx context.Context, pl
 		return
 	}
 	actual, readErr := r.find(ctx, operation)
-	if readErr == nil && actual != nil {
+	switch {
+	case readErr == nil && actual != nil:
 		diagnostics.Append(state.Set(ctx, systemOperationState(*actual))...)
 		diagnostics.Append(identity.Set(ctx, &systemOperationIdentity{SystemOperation: plan.SystemOperation})...)
 		if actual.RoleID != nil && *actual.RoleID == roleID {
 			return
 		}
+	case readErr == nil:
+		// The operation is no longer listed, so there is nothing to keep.
+		state.RemoveResource(ctx)
+	case creating:
+		// The override may have been applied and nothing confirms either
+		// way: record the operation with an unknown role for the next
+		// refresh to settle.
+		plan.RoleID = types.StringUnknown()
+		diagnostics.Append(state.Set(ctx, &plan)...)
+		diagnostics.Append(identity.Set(ctx, &systemOperationIdentity{SystemOperation: plan.SystemOperation})...)
 	}
 	switch {
 	case readErr != nil:

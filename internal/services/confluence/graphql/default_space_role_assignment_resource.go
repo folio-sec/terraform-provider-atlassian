@@ -139,7 +139,7 @@ func (r *defaultSpaceRoleAssignmentResource) Create(ctx context.Context, req res
 		resp.Diagnostics.AddError("Confluence default space role already exists", fmt.Sprintf("%s %s already has the default role %s. Import it instead of overwriting a default Terraform does not own.", principal.Type, principal.ID, existing.RoleID))
 		return
 	}
-	r.apply(ctx, principal, plan, &resp.State, resp.Identity, &resp.Diagnostics)
+	r.apply(ctx, principal, plan, true, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 func (r *defaultSpaceRoleAssignmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -157,13 +157,15 @@ func (r *defaultSpaceRoleAssignmentResource) Update(ctx context.Context, req res
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	r.apply(ctx, principal, plan, &resp.State, resp.Identity, &resp.Diagnostics)
+	r.apply(ctx, principal, plan, false, &resp.State, resp.Identity, &resp.Diagnostics)
 }
 
 // apply sets the role and confirms it with a read. Whatever the read observed
 // is written to state, so a default that was applied is never left outside
-// Terraform's knowledge.
-func (r *defaultSpaceRoleAssignmentResource) apply(ctx context.Context, principal Principal, plan defaultSpaceRoleAssignmentModel, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
+// Terraform's knowledge. creating marks a Create, whose state starts empty.
+func (r *defaultSpaceRoleAssignmentResource) apply(ctx context.Context, principal Principal, plan defaultSpaceRoleAssignmentModel, creating bool, state *tfsdk.State, identity *tfsdk.ResourceIdentity, diagnostics *diag.Diagnostics) {
+	stateIdentity := &defaultSpaceRoleAssignmentIdentity{PrincipalType: types.StringValue(principal.Type), PrincipalID: types.StringValue(principal.ID)}
+	plan.ID = types.StringValue(principalID(principal))
 	roleID := plan.RoleID.ValueString()
 	mutationErr := r.client.SetDefaultSpaceRoleAssignment(ctx, principal, roleID)
 	if mutationErr != nil && !gqlclient.OutcomeMayBeAmbiguous(mutationErr) {
@@ -171,19 +173,25 @@ func (r *defaultSpaceRoleAssignmentResource) apply(ctx context.Context, principa
 		return
 	}
 	actual, readErr := r.find(ctx, principal)
-	if readErr == nil && actual != nil {
-		plan.ID = types.StringValue(principalID(principal))
+	switch {
+	case readErr == nil && actual != nil:
 		plan.RoleID = types.StringValue(actual.RoleID)
 		diagnostics.Append(state.Set(ctx, &plan)...)
-		diagnostics.Append(identity.Set(ctx, &defaultSpaceRoleAssignmentIdentity{PrincipalType: types.StringValue(principal.Type), PrincipalID: types.StringValue(principal.ID)})...)
+		diagnostics.Append(identity.Set(ctx, stateIdentity)...)
 		if actual.RoleID == roleID {
 			return
 		}
-	}
-	if readErr == nil && actual == nil {
-		// Update starts from the planned state; a read that found nothing
-		// must not leave that plan recorded as fact.
+	case readErr == nil:
+		// The read proves there is no default to keep in state.
 		state.RemoveResource(ctx)
+	case creating:
+		// The mutation may have been applied and nothing confirms either
+		// way. Create checked that the principal had no default, so a default
+		// found later is this one: record it with an unknown role for the next
+		// refresh to settle, rather than leave it outside Terraform.
+		plan.RoleID = types.StringUnknown()
+		diagnostics.Append(state.Set(ctx, &plan)...)
+		diagnostics.Append(identity.Set(ctx, stateIdentity)...)
 	}
 	switch {
 	case readErr != nil:
