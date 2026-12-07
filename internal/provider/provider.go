@@ -14,6 +14,7 @@ import (
 	organizationservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/admin/organization"
 	organizationpolicyservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/admin/organization/policy"
 	auditservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/confluence/audit"
+	confluencegraphql "github.com/folio-sec/terraform-provider-atlassian/internal/services/confluence/graphql"
 	spaceservice "github.com/folio-sec/terraform-provider-atlassian/internal/services/confluence/space"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -271,6 +272,9 @@ func (p *AtlassianProvider) Resources(_ context.Context) []func() resource.Resou
 		spaceservice.NewPropertyResource,
 		spaceservice.NewDefaultClassificationLevelResource,
 		auditservice.NewRetentionPeriodResource,
+		confluencegraphql.NewDefaultSpaceRoleAssignmentResource,
+		confluencegraphql.NewSitePermissionGroupResource,
+		confluencegraphql.NewSystemOperationRoleConfigurationResource,
 	}
 }
 
@@ -296,6 +300,9 @@ func (p *AtlassianProvider) DataSources(_ context.Context) []func() datasource.D
 		spaceservice.NewDefaultClassificationLevelDataSource,
 		spaceservice.NewClassificationLevelsDataSource,
 		auditservice.NewRetentionPeriodDataSource,
+		confluencegraphql.NewDefaultSpaceRoleAssignmentsDataSource,
+		confluencegraphql.NewSitePermissionsDataSource,
+		confluencegraphql.NewSystemOperationRoleConfigurationsDataSource,
 		apiaccessservice.NewServiceAccountDataSource,
 		apiaccessservice.NewServiceAccountsDataSource,
 	}

@@ -1,0 +1,1 @@
+terraform import atlassian_confluence_site_permission_group.example 00000000-0000-0000-0000-000000000000
