@@ -202,3 +202,18 @@ func TestConfigureWithoutAdminAPI(t *testing.T) {
 		}
 	}
 }
+
+func TestReadWithoutProviderData(t *testing.T) {
+	t.Parallel()
+	_, resp := readDataSource(t, &serviceAccountsDataSource{}, serviceAccountsDataSourceModel{
+		OrganizationID:  types.StringValue("org-1"),
+		ServiceAccounts: types.SetUnknown(types.ObjectType{AttrTypes: serviceAccountAttributeTypes}),
+	})
+	if !resp.Diagnostics.HasError() {
+		t.Error("serviceAccountsDataSource.Read() without a client did not report an error")
+	}
+	_, resp = readDataSource(t, &serviceAccountDataSource{}, singularModel("712020:one"))
+	if !resp.Diagnostics.HasError() {
+		t.Error("serviceAccountDataSource.Read() without a client did not report an error")
+	}
+}

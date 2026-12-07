@@ -69,6 +69,9 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	// The API Access API has no operation that reads one service account, so
 	// the account is picked out of listServiceAccounts by ID. Display names are
 	// not unique, so ID is the only lookup key offered.
+	if !requireClient(d.client, &resp.Diagnostics) {
+		return
+	}
 	accounts, err := d.client.ListServiceAccounts(ctx, config.OrganizationID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read service account", err.Error())

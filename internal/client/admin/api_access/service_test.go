@@ -123,7 +123,11 @@ func TestListServiceAccountsRejectsIncompleteResponses(t *testing.T) {
 		{name: "next page", body: `{"links":{"next":"https://elsewhere.test/page2"},"items":[` + account + `],"total":2}`, want: "next page"},
 		{name: "next page with matching total", body: `{"links":{"next":"/page2"},"items":[` + account + `],"total":1}`, want: "next page"},
 		{name: "total larger than items", body: `{"links":{},"items":[` + account + `],"total":3}`, want: "reported 3"},
-		{name: "missing total", body: `{"links":{},"items":[` + account + `]}`, want: "reported 0"},
+		{name: "missing total", body: `{"links":{},"items":[` + account + `]}`, want: "without total"},
+		{name: "null items", body: `{"links":{},"items":null,"total":0}`, want: "without items"},
+		{name: "missing links", body: `{"items":[],"total":0}`, want: "without links"},
+		{name: "empty object", body: `{}`, want: "without links"},
+		{name: "null body", body: `null`, want: "without links"},
 		{name: "item without id", body: `{"links":{},"items":[{"atlassianId":"","id":"","displayName":"a","status":"active"}],"total":1}`, want: "without id"},
 		{name: "not an object", body: `[]`, want: "decode"},
 	}

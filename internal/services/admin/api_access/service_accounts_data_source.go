@@ -83,6 +83,18 @@ func newServiceAccountModel(account generated.ServiceAccount) serviceAccountMode
 	return model
 }
 
+// requireClient reports an error when the provider left its data unset, which
+// it does while admin_api_key or another provider argument is still unknown.
+// A data source result cannot be left unknown, so the read fails instead of
+// calling through a nil client.
+func requireClient(client serviceAccountsService, diagnostics *diag.Diagnostics) bool {
+	if client != nil {
+		return true
+	}
+	diagnostics.AddError("Provider is not configured", "The provider configuration is not known yet, so the API Access API cannot be read. Make the provider arguments known before this data source is read.")
+	return false
+}
+
 func configureService(req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) serviceAccountsService {
 	atlassianClient, ok := req.ProviderData.(*client.Client)
 	if !ok {
@@ -152,6 +164,9 @@ func (d *serviceAccountsDataSource) Read(ctx context.Context, req datasource.Rea
 	var config serviceAccountsDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+	if !requireClient(d.client, &resp.Diagnostics) {
 		return
 	}
 	accounts, err := d.client.ListServiceAccounts(ctx, config.OrganizationID.ValueString())

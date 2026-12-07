@@ -75,6 +75,19 @@ func (s *Service) ListServiceAccounts(ctx context.Context, organizationID string
 	if err != nil {
 		return nil, err
 	}
+	// links, items and total are required by the specification. Decoding
+	// alone would turn {} or null into an empty list, which would read as an
+	// organization without service accounts, so their presence is checked
+	// first.
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return nil, fmt.Errorf("decode service accounts: %w", err)
+	}
+	for _, field := range []string{"links", "items", "total"} {
+		if value, ok := envelope[field]; !ok || string(value) == "null" {
+			return nil, fmt.Errorf("API returned a service account list without %s", field)
+		}
+	}
 	var page generated.ServiceAccountListResponse
 	if err := json.Unmarshal(body, &page); err != nil {
 		return nil, fmt.Errorf("decode service accounts: %w", err)
