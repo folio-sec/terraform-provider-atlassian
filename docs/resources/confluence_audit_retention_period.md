@@ -10,7 +10,7 @@ description: |-
 
 Manages how long the Confluence site keeps its audit records. The site has a single retention period, so declare this resource at most once per site.
 
-Confluence accepts only some periods, and the specification does not list them: a live site accepted 1 `YEARS` and rejected 2 `YEARS` with `400 Invalid retention period`.
+Confluence accepts only some periods, and the specification does not list them: a live site accepted 1 `YEARS` and rejected 2 `YEARS` with `400 Invalid retention period`. The Confluence admin UI offers only `DAYS`, `MONTHS`, and `YEARS` with a number of at least 1.
 
 Confluence has no operation that resets the retention period, so destroying this resource only removes it from Terraform state and leaves the period as it is. Import it with any ID, for example `retention`.
 
