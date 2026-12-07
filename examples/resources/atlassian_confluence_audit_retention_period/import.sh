@@ -1,0 +1,1 @@
+terraform import atlassian_confluence_audit_retention_period.example retention

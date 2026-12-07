@@ -1,0 +1,1 @@
+terraform import atlassian_confluence_space_property.example 229378,1234567
