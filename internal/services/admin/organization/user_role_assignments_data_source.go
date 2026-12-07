@@ -95,13 +95,15 @@ func (d *userRoleAssignmentsDataSource) Schema(_ context.Context, _ datasource.S
 	attributes["directory_id"] = schema.StringAttribute{Description: "Directory ID used in the Organization API path.", Required: true, Validators: organizationUserStringValidators}
 	attributes["account_id"] = schema.StringAttribute{Description: "Atlassian account ID of the user.", Required: true, Validators: organizationUserStringValidators}
 	attributes["role_assignments"] = schema.SetNestedAttribute{
-		Description: "The user's role assignments, one entry per resource. The set is empty when none match.",
+		Description: "The user's role assignments. The set is empty when none match.",
 		Computed:    true,
 		NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"resource_id":           computedString("Resource ARI the roles apply to."),
 			"resource_owner":        computedString("Owner of the resource, such as jira or confluence."),
 			"directory_id":          computedString("Directory mapped to the resource. Null for platform roles such as atlassian/org-admin."),
 			"user_directory_status": computedString("The user's membership status in that directory: active, suspended, or no_membership. Null for platform roles."),
+			// The deprecated per-resource "roles" field, superseded by
+			// roleAssignments, is not exposed.
 			"role_assignments": schema.SetNestedAttribute{
 				Description: "Roles held on the resource.",
 				Computed:    true,
@@ -116,8 +118,6 @@ func (d *userRoleAssignmentsDataSource) Schema(_ context.Context, _ datasource.S
 		}},
 	}
 	resp.Schema = schema.Schema{
-		// The deprecated per-resource "roles" field is superseded by
-		// roleAssignments and not exposed.
 		MarkdownDescription: "Reads all pages of a user's role assignments in an Atlassian organization.\n\n## Required OAuth scopes\n\n- `read:directories:admin`\n",
 		Attributes:          attributes,
 	}

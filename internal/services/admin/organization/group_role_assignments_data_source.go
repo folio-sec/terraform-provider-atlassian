@@ -61,12 +61,12 @@ func (d *groupRoleAssignmentsDataSource) Schema(_ context.Context, _ datasource.
 	attributes["directory_id"] = schema.StringAttribute{Description: "Directory containing the group.", Required: true, Validators: groupStringValidators}
 	attributes["group_id"] = schema.StringAttribute{Description: "Unique Atlassian group ID.", Required: true, Validators: groupStringValidators}
 	attributes["role_assignments"] = schema.SetNestedAttribute{
-		Description: "The group's role assignments, one entry per resource. The set is empty when none match.",
+		Description: "The group's role assignments. The set is empty when none match.",
 		Computed:    true,
 		NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"resource_id":    computedString("Resource ARI the roles apply to."),
 			"resource_owner": computedString("Owner of the resource, such as jira or confluence."),
-			"default_role":   computedString("Role the resource grants by default. It does not mean the group holds that role; see roles."),
+			"default_role":   computedString("Role granted by default for the resource."),
 			"roles": schema.SetAttribute{
 				Description: "Roles assigned to the group on the resource.",
 				Computed:    true, ElementType: types.StringType,

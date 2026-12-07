@@ -44,7 +44,7 @@ Reads all pages of a user's role assignments in an Atlassian organization.
 
 ### Read-Only
 
-- `role_assignments` (Attributes Set) The user's role assignments, one entry per resource. The set is empty when none match. (see [below for nested schema](#nestedatt--role_assignments))
+- `role_assignments` (Attributes Set) The user's role assignments. The set is empty when none match. (see [below for nested schema](#nestedatt--role_assignments))
 
 <a id="nestedatt--role_assignments"></a>
 ### Nested Schema for `role_assignments`

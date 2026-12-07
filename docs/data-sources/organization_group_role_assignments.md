@@ -44,14 +44,14 @@ data "atlassian_organization_group_role_assignments" "example" {
 
 ### Read-Only
 
-- `role_assignments` (Attributes Set) The group's role assignments, one entry per resource. The set is empty when none match. (see [below for nested schema](#nestedatt--role_assignments))
+- `role_assignments` (Attributes Set) The group's role assignments. The set is empty when none match. (see [below for nested schema](#nestedatt--role_assignments))
 
 <a id="nestedatt--role_assignments"></a>
 ### Nested Schema for `role_assignments`
 
 Read-Only:
 
-- `default_role` (String) Role the resource grants by default. It does not mean the group holds that role; see roles.
+- `default_role` (String) Role granted by default for the resource.
 - `resource_id` (String) Resource ARI the roles apply to.
 - `resource_owner` (String) Owner of the resource, such as jira or confluence.
 - `roles` (Set of String) Roles assigned to the group on the resource.

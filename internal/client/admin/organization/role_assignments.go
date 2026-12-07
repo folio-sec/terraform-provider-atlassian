@@ -23,30 +23,18 @@ func optionalList(values []string) *[]string {
 	return &values
 }
 
-// collectRoleAssignments follows every page. Later pages carry only the cursor,
-// because the API discards every other parameter when a cursor is present.
-func collectRoleAssignments[Params, Item any](ctx context.Context, operation string, first Params, page func(context.Context, Params) (searchPage[Item], error), withCursor func(string) Params) ([]Item, error) {
-	items, err := collectSearchPages(ctx, operation, first, page, func(params *Params, cursor string) { *params = withCursor(cursor) },
-		func(item Item) (Item, error) { return item, nil })
-	if err != nil {
-		return nil, err
-	}
-	if items == nil {
-		items = []Item{}
-	}
-	return items, nil
-}
+func unchanged[T any](value T) (T, error) { return value, nil }
 
-// GetUserRoleAssignments follows every page of getUserRoleAssignments.
 func (s *Service) GetUserRoleAssignments(ctx context.Context, organizationID, directoryID, accountID string, filter RoleAssignmentFilter) ([]generated.MultiDirectoryUserRoleAssignment, error) {
 	limit := pageLimit
 	first := generated.GetUserRoleAssignmentsParams{Limit: &limit, DirectoryIds: optionalList(filter.DirectoryIDs), ResourceOwners: optionalList(filter.ResourceOwners), ResourceIds: optionalList(filter.ResourceIDs), RoleIds: optionalList(filter.RoleIDs)}
 	page := func(ctx context.Context, params generated.GetUserRoleAssignmentsParams) (searchPage[generated.MultiDirectoryUserRoleAssignment], error) {
 		return s.userRoleAssignmentPage(ctx, organizationID, directoryID, accountID, params)
 	}
-	return collectRoleAssignments(ctx, "get user role assignments", first, page, func(cursor string) generated.GetUserRoleAssignmentsParams {
-		return generated.GetUserRoleAssignmentsParams{Cursor: &cursor}
-	})
+	// The API discards every other parameter when a cursor is present.
+	return collectSearchPages(ctx, "get user role assignments", first, page, func(params *generated.GetUserRoleAssignmentsParams, cursor string) {
+		*params = generated.GetUserRoleAssignmentsParams{Cursor: &cursor}
+	}, unchanged[generated.MultiDirectoryUserRoleAssignment])
 }
 
 func (s *Service) userRoleAssignmentPage(ctx context.Context, organizationID, directoryID, accountID string, params generated.GetUserRoleAssignmentsParams) (searchPage[generated.MultiDirectoryUserRoleAssignment], error) {
@@ -60,16 +48,15 @@ func (s *Service) userRoleAssignmentPage(ctx context.Context, organizationID, di
 		})
 }
 
-// GetGroupRoleAssignments follows every page of getGroupRoleAssignments.
 func (s *Service) GetGroupRoleAssignments(ctx context.Context, organizationID, directoryID, groupID string, filter RoleAssignmentFilter) ([]generated.MultiDirectoryGroupRoleAssignment, error) {
 	limit := pageLimit
 	first := generated.GetGroupRoleAssignmentsParams{Limit: &limit, DirectoryIds: optionalList(filter.DirectoryIDs), ResourceOwners: optionalList(filter.ResourceOwners), ResourceIds: optionalList(filter.ResourceIDs), RoleIds: optionalList(filter.RoleIDs)}
 	page := func(ctx context.Context, params generated.GetGroupRoleAssignmentsParams) (searchPage[generated.MultiDirectoryGroupRoleAssignment], error) {
 		return s.groupRoleAssignmentPage(ctx, organizationID, directoryID, groupID, params)
 	}
-	return collectRoleAssignments(ctx, "get group role assignments", first, page, func(cursor string) generated.GetGroupRoleAssignmentsParams {
-		return generated.GetGroupRoleAssignmentsParams{Cursor: &cursor}
-	})
+	return collectSearchPages(ctx, "get group role assignments", first, page, func(params *generated.GetGroupRoleAssignmentsParams, cursor string) {
+		*params = generated.GetGroupRoleAssignmentsParams{Cursor: &cursor}
+	}, unchanged[generated.MultiDirectoryGroupRoleAssignment])
 }
 
 func (s *Service) groupRoleAssignmentPage(ctx context.Context, organizationID, directoryID, groupID string, params generated.GetGroupRoleAssignmentsParams) (searchPage[generated.MultiDirectoryGroupRoleAssignment], error) {

@@ -32,7 +32,6 @@ func TestGetUserRoleAssignmentsSendsFiltersAndFollowsPages(t *testing.T) {
 			}
 			return jsonResponse(r, http.StatusOK, `{"data":[{"resourceId":"ari:cloud:confluence::site/1","resourceOwner":"confluence","directoryId":"d1","userDirectoryStatus":"active","roleAssignments":[{"role":"atlassian/user","roleAssignmentMethods":["direct","group_direct"]}]}],"links":{"next":"page-2"}}`)
 		case 2:
-			// The API discards other parameters when a cursor is present.
 			if got := query.Encode(); got != "cursor=page-2" {
 				t.Errorf("second-page query = %q, want only the cursor", got)
 			}
@@ -71,8 +70,8 @@ func TestGetUserRoleAssignmentsWithoutFiltersAndEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if assignments == nil || len(assignments) != 0 {
-		t.Fatalf("assignments = %#v, want empty and non-nil", assignments)
+	if len(assignments) != 0 {
+		t.Fatalf("assignments = %#v, want none", assignments)
 	}
 }
 
