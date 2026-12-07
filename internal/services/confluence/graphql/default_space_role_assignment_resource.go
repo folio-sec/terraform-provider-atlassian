@@ -187,9 +187,10 @@ func (r *defaultSpaceRoleAssignmentResource) apply(ctx context.Context, principa
 	case creating:
 		// The mutation may have been applied and nothing confirms either
 		// way. Create checked that the principal had no default, so a default
-		// found later is this one: record it with an unknown role for the next
-		// refresh to settle, rather than leave it outside Terraform.
-		plan.RoleID = types.StringUnknown()
+		// found later is this one: record it without a role for the next
+		// refresh to settle, rather than leave it outside Terraform. Null,
+		// because Terraform rejects unknown values in an apply result.
+		plan.RoleID = types.StringNull()
 		diagnostics.Append(state.Set(ctx, &plan)...)
 		diagnostics.Append(identity.Set(ctx, stateIdentity)...)
 	}

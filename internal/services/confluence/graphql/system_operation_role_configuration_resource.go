@@ -148,9 +148,11 @@ func (r *systemOperationRoleConfigurationResource) write(ctx context.Context, pl
 		state.RemoveResource(ctx)
 	case creating:
 		// The override may have been applied and nothing confirms either
-		// way: record the operation with an unknown role for the next
-		// refresh to settle.
-		plan.RoleID = types.StringUnknown()
+		// way: record the operation without a role for the next refresh to
+		// settle. Null, because Terraform rejects unknown values in an apply
+		// result.
+		plan.RoleID = types.StringNull()
+		plan.DefaultRoleID = types.StringNull()
 		diagnostics.Append(state.Set(ctx, &plan)...)
 		diagnostics.Append(identity.Set(ctx, &systemOperationIdentity{SystemOperation: plan.SystemOperation})...)
 	}

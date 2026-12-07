@@ -22,8 +22,9 @@ import (
 
 // fakeGraphQL answers POST /gateway/api/graphql by operation name. Each
 // operation has a queue of response bodies; the last one repeats. A body
-// "!503" answers with that HTTP status instead; the transport retries a 5xx,
-// so a status meant to outlast the retries should be the last in its queue.
+// "!503" answers with that HTTP status instead. Queries are retried on a 5xx,
+// so a status meant to outlast their retries should be last in its queue;
+// mutations are sent once.
 type fakeGraphQL struct {
 	t         *testing.T
 	mu        sync.Mutex
@@ -432,8 +433,8 @@ func TestDefaultSpaceRoleAssignmentCreateUnsettled(t *testing.T) {
 		wantRole  string
 	}{
 		"5xx but the read confirms": {set: "!503", reads: []string{noDefaults, groupDefault}, wantState: true, wantRole: "viewer"},
-		// Nothing confirms the outcome, so the principal is recorded with an
-		// unknown role instead of being left outside state.
+		// Nothing confirms the outcome, so the principal is recorded without
+		// a role instead of being left outside state.
 		"5xx and the read fails":                      {set: "!503", reads: []string{noDefaults, "!503"}, wantErr: true, wantState: true},
 		"top-level errors and the read shows nothing": {set: `{"errors":[{"message":"downstream timeout"}]}`, reads: []string{noDefaults}, wantErr: true},
 	}
@@ -458,7 +459,11 @@ func TestDefaultSpaceRoleAssignmentCreateUnsettled(t *testing.T) {
 			}
 			var got defaultSpaceRoleAssignmentModel
 			resp.Diagnostics.Append(resp.State.Get(ctx, &got)...)
-			if got.ID.ValueString() != "GROUP,g1" || got.RoleID.ValueString() != tt.wantRole {
+			// Terraform rejects unknown values in an apply result.
+			if !resp.State.Raw.IsFullyKnown() {
+				t.Errorf("state holds unknown values: %v", resp.State.Raw)
+			}
+			if got.ID.ValueString() != "GROUP,g1" || got.RoleID.ValueString() != tt.wantRole || got.RoleID.IsNull() != (tt.wantRole == "") {
 				t.Errorf("state = %v %v, want GROUP,g1 role %q", got.ID, got.RoleID, tt.wantRole)
 			}
 		})
@@ -503,6 +508,11 @@ func TestSitePermissionGroupApplyUnsettled(t *testing.T) {
 			}
 			if removes != tt.wantRemoves {
 				t.Errorf("removals = %d, want %d", removes, tt.wantRemoves)
+			}
+			// Each mutation is sent once: a retry would hide the 5xx behind
+			// the next queued success.
+			if calls := len(fake.calls("UpdateSitePermission")); calls != 1+tt.wantRemoves {
+				t.Errorf("UpdateSitePermission calls = %d, want %d", calls, 1+tt.wantRemoves)
 			}
 			// State holds what the server reported, not the plan.
 			var got sitePermissionGroupModel

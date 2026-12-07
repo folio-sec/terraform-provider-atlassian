@@ -185,9 +185,10 @@ func (r *sitePermissionGroupResource) apply(ctx context.Context, plan sitePermis
 	case creating && (mutationErr == nil || gqlclient.OutcomeMayBeAmbiguous(mutationErr)):
 		// The operations may have been granted and nothing confirms either
 		// way. Create checked that the group held none, so whatever it holds
-		// later was granted here: record the group with unknown operations
-		// for the next refresh to settle.
-		diagnostics.Append(state.Set(ctx, &sitePermissionGroupModel{GroupID: plan.GroupID, Operations: types.SetUnknown(types.ObjectType{AttrTypes: siteOperationAttributeTypes()})})...)
+		// later was granted here: record the group without operations for
+		// the next refresh to settle. Null, because Terraform rejects unknown
+		// values in an apply result.
+		diagnostics.Append(state.Set(ctx, &sitePermissionGroupModel{GroupID: plan.GroupID, Operations: types.SetNull(types.ObjectType{AttrTypes: siteOperationAttributeTypes()})})...)
 		diagnostics.Append(identity.Set(ctx, stateIdentity)...)
 	}
 	switch {

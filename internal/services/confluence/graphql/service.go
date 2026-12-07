@@ -13,8 +13,9 @@
 //   - confluence_setSystemOperationRoleConfiguration overrides one operation;
 //     a null roleId clears the override.
 //
-// Repeating any of them was a no-op that still reported success, so they keep
-// the transport's normal retry policy, and success alone never confirms a
+// Repeating any of them was a no-op that still reported success. They are
+// still sent once, without transport retries, because a retried attempt's
+// outcome is lost behind the last response. Success alone never confirms a
 // write: callers confirm with a read.
 package graphql
 
@@ -133,7 +134,7 @@ func (s *Service) SetDefaultSpaceRoleAssignment(ctx context.Context, principal P
 	var data struct {
 		Payload gqlclient.Payload `json:"setDefaultSpaceRoleAssignments"`
 	}
-	if err := s.client.Do(ctx, operation, query, map[string]any{inputVariable: input}, &data); err != nil {
+	if err := s.client.Mutate(ctx, operation, query, map[string]any{inputVariable: input}, &data); err != nil {
 		return fmt.Errorf("%s: %w", operation, err)
 	}
 	return wrapPayload(operation, data.Payload)
@@ -149,7 +150,7 @@ func (s *Service) DeleteDefaultSpaceRoleAssignment(ctx context.Context, principa
 	var data struct {
 		Payload gqlclient.Payload `json:"deleteDefaultSpaceRoleAssignments"`
 	}
-	if err := s.client.Do(ctx, operation, query, map[string]any{inputVariable: input}, &data); err != nil {
+	if err := s.client.Mutate(ctx, operation, query, map[string]any{inputVariable: input}, &data); err != nil {
 		return fmt.Errorf("%s: %w", operation, err)
 	}
 	return wrapPayload(operation, data.Payload)
@@ -261,7 +262,7 @@ func (s *Service) updateSitePermission(ctx context.Context, field, groupID strin
 	var data struct {
 		Result *struct{} `json:"updateSitePermission"`
 	}
-	if err := s.client.Do(ctx, operation, query, map[string]any{inputVariable: input}, &data); err != nil {
+	if err := s.client.Mutate(ctx, operation, query, map[string]any{inputVariable: input}, &data); err != nil {
 		return fmt.Errorf("%s: %w", operation, err)
 	}
 	if data.Result == nil {
@@ -325,7 +326,7 @@ func (s *Service) SetSystemOperationRoleConfiguration(ctx context.Context, syste
 	var data struct {
 		Payload gqlclient.Payload `json:"confluence_setSystemOperationRoleConfiguration"`
 	}
-	if err := s.client.Do(ctx, operation, query, map[string]any{"cloudId": cloudID, inputVariable: input}, &data); err != nil {
+	if err := s.client.Mutate(ctx, operation, query, map[string]any{"cloudId": cloudID, inputVariable: input}, &data); err != nil {
 		return fmt.Errorf("%s: %w", operation, err)
 	}
 	return wrapPayload(operation, data.Payload)

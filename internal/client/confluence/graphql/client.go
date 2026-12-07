@@ -113,11 +113,19 @@ func OutcomeMayBeAmbiguous(err error) bool {
 	return httpErr.StatusCode >= http.StatusInternalServerError || httpErr.GatewayRouting
 }
 
+// Mutate sends a mutation once. The transport would retry a transport
+// failure or 5xx and return only the last attempt, so a later 4xx could hide
+// an earlier attempt that was applied; sent once, the error describes the only
+// attempt and OutcomeMayBeAmbiguous can classify it. A 429 is still retried,
+// as the server did not process it.
+func (c *Client) Mutate(ctx context.Context, operation, query string, variables map[string]any, out any) error {
+	return c.Do(confluence.WithoutRetry(ctx), operation, query, variables, out)
+}
+
 // Do sends one named operation and decodes its data into out. Errors are not
 // prefixed with the operation; the caller adds the context it knows. The
-// transport retries it on transport failures and 5xx; every operation this
-// package sends was measured to be idempotent, so a resent request cannot
-// change the result.
+// transport retries it on transport failures and 5xx, so use it for queries
+// and Mutate for mutations.
 func (c *Client) Do(ctx context.Context, operation, query string, variables map[string]any, out any) error {
 	endpoint, err := c.endpoint()
 	if err != nil {
