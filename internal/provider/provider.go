@@ -201,7 +201,7 @@ func (p *AtlassianProvider) Configure(ctx context.Context, req provider.Configur
 
 	// A value fed from another resource is unknown during an early plan.
 	// Leave provider data unset rather than mistaking unknown for absent;
-	// operations that need a client then fail via providerdata.
+	// operations that need a client then report the provider as not configured.
 	if config.AdminAPIKey.IsUnknown() || config.SiteURL.IsUnknown() || config.BasicAuth.IsUnknown() || config.ServiceAccount.IsUnknown() {
 		return
 	}

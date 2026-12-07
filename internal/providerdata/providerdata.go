@@ -1,11 +1,11 @@
-// Package providerdata reports an operation that runs before the provider has
-// a client.
+// Package providerdata is shared by data sources and resources that need the
+// provider's client.
 package providerdata
 
 import "github.com/hashicorp/terraform-plugin-framework/diag"
 
-// AddNotConfiguredError is for operations called while the provider's data is
-// unset, which happens when a provider argument is still unknown at plan time.
+// AddNotConfiguredError reports that provider data is unset because a provider
+// argument is still unknown.
 func AddNotConfiguredError(diagnostics *diag.Diagnostics) {
 	diagnostics.AddError(
 		"Provider is not configured",

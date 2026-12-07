@@ -11,10 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// Terraform still reads data sources and refreshes resources while a provider
-// argument is unknown, so no registered type may panic without a client. The
-// guard runs before the request is decoded, so null values reach it.
-
 func callWithoutPanic(t *testing.T, name string, call func()) {
 	t.Helper()
 	defer func() {
@@ -37,6 +33,8 @@ func requireNotConfigured(t *testing.T, name string, diagnostics diag.Diagnostic
 	t.Errorf("%s without provider data: diagnostics = %v, want the not-configured error", name, diagnostics)
 }
 
+// Terraform still reads data sources and refreshes resources while a provider
+// argument is unknown, which leaves the provider without a client.
 func TestDataSourcesWithoutProviderData(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -61,6 +59,27 @@ func TestDataSourcesWithoutProviderData(t *testing.T) {
 		})
 		requireNotConfigured(t, name+".Read", resp.Diagnostics)
 	}
+}
+
+// Methods that never call the client, and so have no guard.
+var (
+	noClientUpdate = map[string]bool{
+		"atlassian_organization_group":                             true,
+		"atlassian_organization_group_membership":                  true,
+		"atlassian_organization_group_role_assignment":             true,
+		"atlassian_organization_user_organization_role_assignment": true,
+		"atlassian_organization_user_role_assignment":              true,
+	}
+	noClientDelete = map[string]bool{"atlassian_confluence_space_role_assignments": true}
+)
+
+// clientImportIDs holds a valid import ID for each resource whose ImportState
+// calls the client; the others only write state.
+var clientImportIDs = map[string]string{
+	"atlassian_data_security_policy":                   "org,policy",
+	"atlassian_organization_policy":                    "org,policy",
+	"atlassian_confluence_space_principal_permissions": "123,user,abc",
+	"atlassian_confluence_space_role_assignment":       "123,USER,abc",
 }
 
 func TestResourcesWithoutProviderData(t *testing.T) {
@@ -98,13 +117,20 @@ func TestResourcesWithoutProviderData(t *testing.T) {
 		callWithoutPanic(t, name+".Update", func() {
 			r.Update(ctx, resource.UpdateRequest{Plan: plan, Config: config, State: state()}, &update)
 		})
+		if !noClientUpdate[name] {
+			requireNotConfigured(t, name+".Update", update.Diagnostics)
+		}
 
 		var deleteResp resource.DeleteResponse
 		callWithoutPanic(t, name+".Delete", func() { r.Delete(ctx, resource.DeleteRequest{State: state()}, &deleteResp) })
+		if !noClientDelete[name] {
+			requireNotConfigured(t, name+".Delete", deleteResp.Diagnostics)
+		}
 
-		if importer, ok := r.(resource.ResourceWithImportState); ok {
+		// The guard follows identifier validation, so only a valid ID reaches it.
+		if id, ok := clientImportIDs[name]; ok {
+			importer := r.(resource.ResourceWithImportState)
 			importResp := resource.ImportStateResponse{State: state()}
-			// The framework always supplies one for an identity-enabled resource.
 			if withIdentity, ok := r.(resource.ResourceWithIdentity); ok {
 				var identitySchema resource.IdentitySchemaResponse
 				withIdentity.IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identitySchema)
@@ -114,8 +140,9 @@ func TestResourcesWithoutProviderData(t *testing.T) {
 				}
 			}
 			callWithoutPanic(t, name+".ImportState", func() {
-				importer.ImportState(ctx, resource.ImportStateRequest{ID: "x"}, &importResp)
+				importer.ImportState(ctx, resource.ImportStateRequest{ID: id}, &importResp)
 			})
+			requireNotConfigured(t, name+".ImportState", importResp.Diagnostics)
 		}
 	}
 }
