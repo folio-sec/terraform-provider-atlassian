@@ -127,6 +127,15 @@ provider "atlassian" {
 }
 ```
 
+The Confluence types built on the Atlassian GraphQL gateway
+(`atlassian_confluence_default_space_role_assignment`,
+`atlassian_confluence_site_permission_group`,
+`atlassian_confluence_system_operation_role_configuration` and their data
+sources) work **only** with this credential. Their fields require the
+`confluence:atlassian-external` scope, which neither a scoped API token nor a
+service account can be granted, so those configurations return an error for
+these types before sending a request.
+
 **Atlassian account with a scoped API token.** Atlassian accepts scoped API
 tokens only through the `api.atlassian.com` gateway, not on the site itself.
 Set `scoped_api_token = true` to send the same basic auth credential there. The

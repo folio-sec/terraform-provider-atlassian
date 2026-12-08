@@ -621,26 +621,49 @@ func TestNotSentIsSettled(t *testing.T) {
 
 func TestUnsupportedAuthIsRefusedBeforeSending(t *testing.T) {
 	t.Parallel()
-	tests := map[string]confluence.Config{
-		"scoped API token":        {Mode: confluence.AuthBasicScopedAPIToken, SiteURL: "https://example.atlassian.net", Email: "user@example.com", APIToken: "token"},
-		"service account API key": {Mode: confluence.AuthServiceAccountAPIToken, CloudID: "cloud-1", ServiceAccountAPIToken: "token"},
+	tests := map[string]func(siteURL string) confluence.Config{
+		// site_url points at the test server, so cloud id discovery would be
+		// seen there too.
+		"scoped API token": func(siteURL string) confluence.Config {
+			return confluence.Config{Mode: confluence.AuthBasicScopedAPIToken, SiteURL: siteURL, Email: "user@example.com", APIToken: "token"}
+		},
+		"service account API key": func(siteURL string) confluence.Config {
+			return confluence.Config{Mode: confluence.AuthServiceAccountAPIToken, SiteURL: siteURL, ServiceAccountAPIToken: "token"}
+		},
+	}
+	calls := map[string]func(context.Context, *Service) error{
+		"read site permissions": func(ctx context.Context, s *Service) error {
+			_, err := s.GetSitePermissionGroups(ctx)
+			return err
+		},
+		"read system operations": func(ctx context.Context, s *Service) error {
+			_, err := s.GetSystemOperationRoleConfigurations(ctx)
+			return err
+		},
+		"add site permission": func(ctx context.Context, s *Service) error {
+			return s.AddSitePermissionGroupOperations(ctx, "g1", []SiteOperation{createSpace})
+		},
+		"set system operation": func(ctx context.Context, s *Service) error {
+			return s.SetSystemOperationRoleConfiguration(ctx, "SPACE_OWNER", ptr("admin"))
+		},
 	}
 	for name, config := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-			}))
-			t.Cleanup(server.Close)
-			base, err := confluence.NewForTest(config, server.URL)
-			if err != nil {
-				t.Fatalf("confluence.NewForTest() error = %v", err)
-			}
-			service := NewService(gqlclient.New(base))
-			_, err = service.GetSitePermissionGroups(context.Background())
-			if !errors.Is(err, gqlclient.ErrUnsupportedAuth) || gqlclient.OutcomeMayBeAmbiguous(err) {
-				t.Errorf("error = %v, want a settled ErrUnsupportedAuth", err)
-			}
-		})
+		for callName, call := range calls {
+			t.Run(name+"/"+callName, func(t *testing.T) {
+				t.Parallel()
+				server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				}))
+				t.Cleanup(server.Close)
+				base, err := confluence.NewForTest(config(server.URL), server.URL)
+				if err != nil {
+					t.Fatalf("confluence.NewForTest() error = %v", err)
+				}
+				err = call(context.Background(), NewService(gqlclient.New(base)))
+				if !errors.Is(err, gqlclient.ErrUnsupportedAuth) || gqlclient.OutcomeMayBeAmbiguous(err) {
+					t.Errorf("error = %v, want a settled ErrUnsupportedAuth", err)
+				}
+			})
+		}
 	}
 }

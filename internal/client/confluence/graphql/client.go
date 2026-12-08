@@ -42,6 +42,9 @@ func New(base *confluence.Client) *Client {
 // CloudID returns the cloud id of the configured site, which fields scoped to
 // a site take as an argument.
 func (c *Client) CloudID(ctx context.Context) (string, error) {
+	if err := c.checkSupported(); err != nil {
+		return "", fmt.Errorf("%w: %w", ErrNotSent, err)
+	}
 	cloudID, err := c.base.SiteCloudID(ctx)
 	if err != nil {
 		return "", fmt.Errorf("%w: resolve cloud id: %w", ErrNotSent, err)
@@ -57,14 +60,23 @@ func (c *Client) CloudID(ctx context.Context) (string, error) {
 var ErrUnsupportedAuth = errors.New("the Confluence GraphQL types require basic_auth with an unscoped API token; " +
 	"service_account and basic_auth.scoped_api_token cannot be granted the confluence:atlassian-external scope these fields require")
 
-// endpoint is the site's gateway path, where an unscoped API token
-// authenticates. The other modes authenticate only at api.atlassian.com,
-// which cannot carry the scope these fields need, and fields without a
-// cloudId argument cannot be routed there at all, so they are refused before
-// anything is sent.
-func (c *Client) endpoint() (string, error) {
+// checkSupported refuses the modes that authenticate only at
+// api.atlassian.com: they cannot carry the scope these fields need, and fields
+// without a cloudId argument cannot be routed there at all. CloudID and
+// endpoint both call it, so nothing, not even cloud id discovery, is sent
+// under those modes.
+func (c *Client) checkSupported() error {
 	if c.base.UsesGateway() {
-		return "", ErrUnsupportedAuth
+		return ErrUnsupportedAuth
+	}
+	return nil
+}
+
+// endpoint is the site's gateway path, where an unscoped API token
+// authenticates.
+func (c *Client) endpoint() (string, error) {
+	if err := c.checkSupported(); err != nil {
+		return "", err
 	}
 	site := c.base.SiteURL()
 	if site == nil {
