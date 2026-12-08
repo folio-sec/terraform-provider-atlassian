@@ -16,7 +16,7 @@ Manages the space role a Confluence system operation grants, such as which role 
 
 ~> **Warning:** Destroying this resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role.
 
-~> **Note:** Each change is sent once, without automatic retries, and confirmed by reading the setting back. If the response does not settle whether the change was applied, the apply fails, and the next refresh records what the site actually holds.
+~> **Note:** Each change is sent once; it is resent only after an HTTP 429 response, which the site returns before applying anything. The change is then confirmed by reading the setting back, even when the response does not settle whether it was applied. If that read cannot confirm the requested value, the apply fails, and the next refresh records what the site actually holds.
 
 -> **Tip:** An operation that already has an override cannot be created, because that would replace it. A site may hold an override for every operation, including one that names the default role; import the operation instead, with the system operation name.
 

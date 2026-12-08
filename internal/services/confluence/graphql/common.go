@@ -25,7 +25,7 @@ var (
 )
 
 // writeOnce is shared by the resources: how a change is sent and confirmed.
-var writeOnce = docs.Callout{Sigil: docs.Warning, Label: "Note", Text: "Each change is sent once, without automatic retries, and confirmed by reading the setting back. If the response does not settle whether the change was applied, the apply fails, and the next refresh records what the site actually holds."}
+var writeOnce = docs.Callout{Sigil: docs.Warning, Label: "Note", Text: "Each change is sent once; it is resent only after an HTTP 429 response, which the site returns before applying anything. The change is then confirmed by reading the setting back, even when the response does not settle whether it was applied. If that read cannot confirm the requested value, the apply fails, and the next refresh records what the site actually holds."}
 
 // scopesNote closes every description: each field used here declares the same
 // single scope.

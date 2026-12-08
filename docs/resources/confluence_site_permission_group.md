@@ -16,7 +16,7 @@ Manages the Confluence site permissions (global permissions) of one group: the c
 
 ~> **Warning:** Destroying this resource revokes every operation the group holds, which removes the group from the site permissions. Operations granted outside Terraform are revoked on the next apply, because `operations` is the complete set.
 
-~> **Note:** Each change is sent once, without automatic retries, and confirmed by reading the setting back. If the response does not settle whether the change was applied, the apply fails, and the next refresh records what the site actually holds.
+~> **Note:** Each change is sent once; it is resent only after an HTTP 429 response, which the site returns before applying anything. The change is then confirmed by reading the setting back, even when the response does not settle whether it was applied. If that read cannot confirm the requested value, the apply fails, and the next refresh records what the site actually holds.
 
 -> **Tip:** A group that already holds a site permission cannot be created, because that would adopt it. Import the group instead, with the group ID.
 

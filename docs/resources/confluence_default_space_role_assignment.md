@@ -16,7 +16,7 @@ Manages the role one principal receives by default in newly created Confluence s
 
 ~> **Warning:** Destroying this resource removes the principal from the defaults. Spaces created afterwards no longer grant it a role; existing spaces keep their assignments.
 
-~> **Note:** Each change is sent once, without automatic retries, and confirmed by reading the setting back. If the response does not settle whether the change was applied, the apply fails, and the next refresh records what the site actually holds.
+~> **Note:** Each change is sent once; it is resent only after an HTTP 429 response, which the site returns before applying anything. The change is then confirmed by reading the setting back, even when the response does not settle whether it was applied. If that read cannot confirm the requested value, the apply fails, and the next refresh records what the site actually holds.
 
 -> **Tip:** A principal that already has a default role cannot be created, because that would overwrite it. Import the existing default instead, with the ID `PRINCIPAL_TYPE,principal_id`.
 
