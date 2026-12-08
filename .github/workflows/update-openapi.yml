@@ -71,6 +71,12 @@ jobs:
         with:
           branch: automation/update-atlassian-${{ matrix.api.slug }}-openapi
           delete-branch: true
+          # The DCO check requires a Signed-off-by trailer matching the commit
+          # author. The action signs off as the committer, github-actions[bot]
+          # by default, so the author is set to the same bot instead of the
+          # actor who triggered the run.
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          signoff: true
           commit-message: "chore: update Atlassian ${{ matrix.api.name }} OpenAPI client"
           title: "chore: update Atlassian ${{ matrix.api.name }} OpenAPI client"
           body: |
