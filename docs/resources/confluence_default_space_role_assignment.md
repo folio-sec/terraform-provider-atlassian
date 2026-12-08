@@ -3,16 +3,22 @@
 page_title: "atlassian_confluence_default_space_role_assignment Resource - atlassian"
 subcategory: "Confluence"
 description: |-
-  Manages the role one principal receives by default in newly created Confluence spaces. Other principals' defaults and existing spaces are left as they are. Creating this resource for a principal that already has a default role fails instead of overwriting it; import that default instead.
+  Manages the role one principal receives by default in newly created Confluence spaces. Other principals' defaults and existing spaces are left as they are.
 ---
 
 # atlassian_confluence_default_space_role_assignment (Resource)
 
-Manages the role one principal receives by default in newly created Confluence spaces. Other principals' defaults and existing spaces are left as they are. Creating this resource for a principal that already has a default role fails instead of overwriting it; import that default instead.
+Manages the role one principal receives by default in newly created Confluence spaces. Other principals' defaults and existing spaces are left as they are.
 
-This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They work only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account token or a scoped API token cannot be granted, so the provider reports an error under those configurations before sending a request.
+~> **Undocumented API:** This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice.
 
-Destroying the resource removes the principal from the defaults.
+~> **Unscoped API token only:** This works only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account or a scoped API token cannot be granted, so those configurations fail before any request is sent. Reading and writing need the same scope, so `terraform plan` needs a token that can also write.
+
+~> **Warning:** Destroying this resource removes the principal from the defaults. Spaces created afterwards no longer grant it a role; existing spaces keep their assignments.
+
+~> **Note:** Each change is sent once, without automatic retries, and confirmed by reading the setting back. If the response does not settle whether the change was applied, the apply fails, and the next refresh records what the site actually holds.
+
+-> **Tip:** A principal that already has a default role cannot be created, because that would overwrite it. Import the existing default instead, with the ID `PRINCIPAL_TYPE,principal_id`.
 
 ## Required OAuth scopes
 

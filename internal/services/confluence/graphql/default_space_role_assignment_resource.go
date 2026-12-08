@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	gqlclient "github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence/graphql"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/docs"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -80,8 +81,13 @@ func (r *defaultSpaceRoleAssignmentResource) Schema(_ context.Context, _ resourc
 		}
 	}
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages the role one principal receives by default in newly created Confluence spaces. Other principals' defaults and existing spaces are left as they are. Creating this resource for a principal that already has a default role fails instead of overwriting it; import that default instead.\n\n" +
-			apiNote + "Destroying the resource removes the principal from the defaults." + scopesNote,
+		MarkdownDescription: docs.Description(
+			"Manages the role one principal receives by default in newly created Confluence spaces. Other principals' defaults and existing spaces are left as they are.",
+			undocumentedAPI, unscopedTokenOnly,
+			docs.Callout{Sigil: docs.Warning, Label: "Warning", Text: "Destroying this resource removes the principal from the defaults. Spaces created afterwards no longer grant it a role; existing spaces keep their assignments."},
+			writeOnce,
+			docs.Callout{Sigil: docs.Info, Label: "Tip", Text: "A principal that already has a default role cannot be created, because that would overwrite it. Import the existing default instead, with the ID `PRINCIPAL_TYPE,principal_id`."},
+		) + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description:   "Composite identifier `PRINCIPAL_TYPE,principal_id`.",

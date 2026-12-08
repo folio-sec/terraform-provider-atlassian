@@ -4,7 +4,8 @@ page_title: "atlassian_confluence_site_permissions Data Source - atlassian"
 subcategory: "Confluence"
 description: |-
   Lists the Confluence site permissions (global permissions) held by groups.
-  This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They work only with basic_auth and an unscoped API token. Every field requires the confluence:atlassian-external scope, which a service account token or a scoped API token cannot be granted, so the provider reports an error under those configurations before sending a request.
+  ~> Undocumented API: This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice.
+  ~> Unscoped API token only: This works only with basic_auth and an unscoped API token. Every field requires the confluence:atlassian-external scope, which a service account or a scoped API token cannot be granted, so those configurations fail before any request is sent. Reading and writing need the same scope, so terraform plan needs a token that can also write.
   Required OAuth scopes
   confluence:atlassian-external
 ---
@@ -13,9 +14,9 @@ description: |-
 
 Lists the Confluence site permissions (global permissions) held by groups.
 
-This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They work only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account token or a scoped API token cannot be granted, so the provider reports an error under those configurations before sending a request.
+~> **Undocumented API:** This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice.
 
-
+~> **Unscoped API token only:** This works only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account or a scoped API token cannot be granted, so those configurations fail before any request is sent. Reading and writing need the same scope, so `terraform plan` needs a token that can also write.
 
 ## Required OAuth scopes
 

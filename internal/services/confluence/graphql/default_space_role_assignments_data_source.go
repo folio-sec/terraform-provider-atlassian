@@ -3,6 +3,7 @@ package graphql
 import (
 	"context"
 
+	"github.com/folio-sec/terraform-provider-atlassian/internal/docs"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -41,7 +42,7 @@ func (d *defaultSpaceRoleAssignmentsDataSource) Metadata(_ context.Context, req 
 
 func (d *defaultSpaceRoleAssignmentsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Lists the roles principals receive by default in newly created Confluence spaces.\n\n" + apiNote + scopesNote,
+		MarkdownDescription: docs.Description("Lists the roles principals receive by default in newly created Confluence spaces.", undocumentedAPI, unscopedTokenOnly) + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"assignments": schema.SetNestedAttribute{
 				Description: "Default space role assignments.",

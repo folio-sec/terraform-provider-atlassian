@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	gqlclient "github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence/graphql"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/docs"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
@@ -61,8 +62,13 @@ func (r *sitePermissionGroupResource) Metadata(_ context.Context, req resource.M
 
 func (r *sitePermissionGroupResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages the Confluence site permissions (global permissions) of one group: the complete set of operations the group holds. Other groups are left as they are. Creating this resource for a group that already holds a site permission fails instead of adopting it; import the group instead.\n\n" +
-			apiNote + "Destroying the resource revokes every operation the group holds, which removes the group from the site permissions." + scopesNote,
+		MarkdownDescription: docs.Description(
+			"Manages the Confluence site permissions (global permissions) of one group: the complete set of operations the group holds. Other groups are left as they are.",
+			undocumentedAPI, unscopedTokenOnly,
+			docs.Callout{Sigil: docs.Warning, Label: "Warning", Text: "Destroying this resource revokes every operation the group holds, which removes the group from the site permissions. Operations granted outside Terraform are revoked on the next apply, because `operations` is the complete set."},
+			writeOnce,
+			docs.Callout{Sigil: docs.Info, Label: "Tip", Text: "A group that already holds a site permission cannot be created, because that would adopt it. Import the group instead, with the group ID."},
+		) + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"group_id": schema.StringAttribute{
 				Description: "ID of the group.", Required: true, Validators: groupIDValidators,

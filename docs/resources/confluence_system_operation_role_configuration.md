@@ -3,16 +3,22 @@
 page_title: "atlassian_confluence_system_operation_role_configuration Resource - atlassian"
 subcategory: "Confluence"
 description: |-
-  Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (SPACE_OWNER). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.
+  Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (SPACE_OWNER).
 ---
 
 # atlassian_confluence_system_operation_role_configuration (Resource)
 
-Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.
+Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`).
 
-This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They work only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account token or a scoped API token cannot be granted, so the provider reports an error under those configurations before sending a request.
+~> **Undocumented API:** This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice.
 
-Destroying the resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role.
+~> **Unscoped API token only:** This works only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account or a scoped API token cannot be granted, so those configurations fail before any request is sent. Reading and writing need the same scope, so `terraform plan` needs a token that can also write.
+
+~> **Warning:** Destroying this resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role.
+
+~> **Note:** Each change is sent once, without automatic retries, and confirmed by reading the setting back. If the response does not settle whether the change was applied, the apply fails, and the next refresh records what the site actually holds.
+
+-> **Tip:** An operation that already has an override cannot be created, because that would replace it. A site may hold an override for every operation, including one that names the default role; import the operation instead, with the system operation name.
 
 ## Required OAuth scopes
 

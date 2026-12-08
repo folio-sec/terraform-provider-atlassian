@@ -3,6 +3,7 @@ package graphql
 import (
 	"context"
 
+	"github.com/folio-sec/terraform-provider-atlassian/internal/docs"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -44,7 +45,7 @@ func (d *sitePermissionsDataSource) Metadata(_ context.Context, req datasource.M
 
 func (d *sitePermissionsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Lists the Confluence site permissions (global permissions) held by groups.\n\n" + apiNote + scopesNote,
+		MarkdownDescription: docs.Description("Lists the Confluence site permissions (global permissions) held by groups.", undocumentedAPI, unscopedTokenOnly) + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"groups": schema.SetNestedAttribute{
 				Description: "Groups that hold at least one site permission.",
