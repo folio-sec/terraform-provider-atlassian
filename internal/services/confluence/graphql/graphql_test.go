@@ -3,6 +3,7 @@ package graphql
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -615,5 +616,31 @@ func TestNotSentIsSettled(t *testing.T) {
 	t.Parallel()
 	if gqlclient.OutcomeMayBeAmbiguous(fmt.Errorf("op: %w", gqlclient.ErrNotSent)) {
 		t.Error("a request that was never sent must not be ambiguous")
+	}
+}
+
+func TestUnsupportedAuthIsRefusedBeforeSending(t *testing.T) {
+	t.Parallel()
+	tests := map[string]confluence.Config{
+		"scoped API token":        {Mode: confluence.AuthBasicScopedAPIToken, SiteURL: "https://example.atlassian.net", Email: "user@example.com", APIToken: "token"},
+		"service account API key": {Mode: confluence.AuthServiceAccountAPIToken, CloudID: "cloud-1", ServiceAccountAPIToken: "token"},
+	}
+	for name, config := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			}))
+			t.Cleanup(server.Close)
+			base, err := confluence.NewForTest(config, server.URL)
+			if err != nil {
+				t.Fatalf("confluence.NewForTest() error = %v", err)
+			}
+			service := NewService(gqlclient.New(base))
+			_, err = service.GetSitePermissionGroups(context.Background())
+			if !errors.Is(err, gqlclient.ErrUnsupportedAuth) || gqlclient.OutcomeMayBeAmbiguous(err) {
+				t.Errorf("error = %v, want a settled ErrUnsupportedAuth", err)
+			}
+		})
 	}
 }

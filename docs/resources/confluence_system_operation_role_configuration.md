@@ -10,7 +10,7 @@ description: |-
 
 Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.
 
-This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They were verified only with `basic_auth` and an unscoped API token; a service account was refused for lacking the `confluence:atlassian-external` scope, and a scoped API token was not tried.
+This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They work only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account token or a scoped API token cannot be granted, so the provider reports an error under those configurations before sending a request.
 
 Destroying the resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role.
 

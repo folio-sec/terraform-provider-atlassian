@@ -17,7 +17,7 @@ import (
 
 // apiNote opens every description in this package, because the fields behind
 // these types are outside Atlassian's documented APIs.
-const apiNote = "This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They were verified only with `basic_auth` and an unscoped API token; a service account was refused for lacking the `confluence:atlassian-external` scope, and a scoped API token was not tried.\n\n"
+const apiNote = "This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They work only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account token or a scoped API token cannot be granted, so the provider reports an error under those configurations before sending a request.\n\n"
 
 // scopesNote closes every description: each field used here declares the same
 // single scope.
