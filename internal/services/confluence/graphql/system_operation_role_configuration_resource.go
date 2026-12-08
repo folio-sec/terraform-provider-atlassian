@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	gqlclient "github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence/graphql"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/docs"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/providerdata"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -57,8 +58,13 @@ func (r *systemOperationRoleConfigurationResource) Metadata(_ context.Context, r
 
 func (r *systemOperationRoleConfigurationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`). Creating this resource for an operation that already has an override fails instead of replacing it; import the operation instead. A site may hold an override for every operation, including one that names the default role.\n\n" +
-			apiNote + "Destroying the resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role." + scopesNote,
+		MarkdownDescription: docs.Description(
+			"Manages the space role a Confluence system operation grants, such as which role makes a principal the owner of a space (`SPACE_OWNER`).",
+			undocumentedAPI, unscopedTokenOnly,
+			docs.Callout{Sigil: docs.Warning, Label: "Warning", Text: "Destroying this resource clears the override, so the operation falls back to `default_role_id`. A cleared override is stored as no role, which differs from an override that names the default role, even though both grant the same role."},
+			writeOnce,
+			docs.Callout{Sigil: docs.Info, Label: "Tip", Text: "An operation that already has an override cannot be created, because that would replace it. A site may hold an override for every operation, including one that names the default role; import the operation instead, with the system operation name."},
+		) + scopesNote,
 		Attributes: map[string]schema.Attribute{
 			"system_operation": schema.StringAttribute{
 				Description: "System operation, one of `COMPANY_HUB_ADMIN`, `COMPANY_HUB_VIEWER`, `DEFAULT_GUEST_ASSIGNMENT`, `ECOSYSTEM_APP_WRITE`, `RECOVER_SPACE`, or `SPACE_OWNER`.",

@@ -185,10 +185,6 @@ func (c *Client) SiteCloudID(ctx context.Context) (string, error) {
 	return c.cloudID, nil
 }
 
-// GatewayURL returns the api.atlassian.com base URL, or the test server's
-// URL under NewForTest.
-func (c *Client) GatewayURL() string { return c.options.gateway }
-
 // UsesGateway reports whether requests go through api.atlassian.com rather
 // than the site itself.
 func (c *Client) UsesGateway() bool { return c.usesGateway() }

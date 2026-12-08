@@ -7,6 +7,7 @@ import (
 
 	"github.com/folio-sec/terraform-provider-atlassian/internal/client"
 	gqlclient "github.com/folio-sec/terraform-provider-atlassian/internal/client/confluence/graphql"
+	"github.com/folio-sec/terraform-provider-atlassian/internal/docs"
 	"github.com/folio-sec/terraform-provider-atlassian/internal/validation"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -15,9 +16,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// apiNote opens every description in this package, because the fields behind
-// these types are outside Atlassian's documented APIs.
-const apiNote = "This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They were verified only with `basic_auth` and an unscoped API token; a service account was refused for lacking the `confluence:atlassian-external` scope, and a scoped API token was not tried.\n\n"
+// undocumentedAPI and unscopedTokenOnly follow the summary of every
+// description in this package, because the fields behind these types are
+// outside Atlassian's documented APIs and accept only one credential.
+var (
+	undocumentedAPI   = docs.Callout{Sigil: docs.Warning, Label: "Undocumented API", Text: "This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice."}
+	unscopedTokenOnly = docs.Callout{Sigil: docs.Warning, Label: "Unscoped API token only", Text: "This works only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account or a scoped API token cannot be granted, so those configurations fail before any request is sent. Reading and writing need the same scope, so `terraform plan` needs a token that can also write."}
+)
+
+// writeOnce is shared by the resources: how a change is sent and confirmed.
+var writeOnce = docs.Callout{Sigil: docs.Warning, Label: "Note", Text: "Each change is sent once; it is resent only after an HTTP 429 response, which the site returns before applying anything. The change is then confirmed by reading the setting back, even when the response does not settle whether it was applied. If that read cannot confirm the requested value, the apply fails, and the next refresh records what the site actually holds."}
 
 // scopesNote closes every description: each field used here declares the same
 // single scope.

@@ -3,16 +3,22 @@
 page_title: "atlassian_confluence_site_permission_group Resource - atlassian"
 subcategory: "Confluence"
 description: |-
-  Manages the Confluence site permissions (global permissions) of one group: the complete set of operations the group holds. Other groups are left as they are. Creating this resource for a group that already holds a site permission fails instead of adopting it; import the group instead.
+  Manages the Confluence site permissions (global permissions) of one group: the complete set of operations the group holds. Other groups are left as they are.
 ---
 
 # atlassian_confluence_site_permission_group (Resource)
 
-Manages the Confluence site permissions (global permissions) of one group: the complete set of operations the group holds. Other groups are left as they are. Creating this resource for a group that already holds a site permission fails instead of adopting it; import the group instead.
+Manages the Confluence site permissions (global permissions) of one group: the complete set of operations the group holds. Other groups are left as they are.
 
-This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice. They were verified only with `basic_auth` and an unscoped API token; a service account was refused for lacking the `confluence:atlassian-external` scope, and a scoped API token was not tried.
+~> **Undocumented API:** This uses the Atlassian GraphQL gateway, because the Confluence REST API has no operation for it. Atlassian does not document these GraphQL fields, so their behavior may change without notice.
 
-Destroying the resource revokes every operation the group holds, which removes the group from the site permissions.
+~> **Unscoped API token only:** This works only with `basic_auth` and an unscoped API token. Every field requires the `confluence:atlassian-external` scope, which a service account or a scoped API token cannot be granted, so those configurations fail before any request is sent. Reading and writing need the same scope, so `terraform plan` needs a token that can also write.
+
+~> **Warning:** Destroying this resource revokes every operation the group holds, which removes the group from the site permissions. Operations granted outside Terraform are revoked on the next apply, because `operations` is the complete set.
+
+~> **Note:** Each change is sent once; it is resent only after an HTTP 429 response, which the site returns before applying anything. The change is then confirmed by reading the setting back, even when the response does not settle whether it was applied. If that read cannot confirm the requested value, the apply fails, and the next refresh records what the site actually holds.
+
+-> **Tip:** A group that already holds a site permission cannot be created, because that would adopt it. Import the group instead, with the group ID.
 
 ## Required OAuth scopes
 

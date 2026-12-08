@@ -42,6 +42,9 @@ func New(base *confluence.Client) *Client {
 // CloudID returns the cloud id of the configured site, which fields scoped to
 // a site take as an argument.
 func (c *Client) CloudID(ctx context.Context) (string, error) {
+	if err := c.checkSupported(); err != nil {
+		return "", fmt.Errorf("%w: %w", ErrNotSent, err)
+	}
 	cloudID, err := c.base.SiteCloudID(ctx)
 	if err != nil {
 		return "", fmt.Errorf("%w: resolve cloud id: %w", ErrNotSent, err)
@@ -49,14 +52,31 @@ func (c *Client) CloudID(ctx context.Context) (string, error) {
 	return cloudID, nil
 }
 
-// endpoint is the site's gateway path under unscoped basic auth, which is the
-// mode these fields were verified with. Every other mode authenticates only at
-// api.atlassian.com, so it is sent there; a service account token was refused
-// there for lacking the confluence:atlassian-external scope, and a scoped user
-// token was not tried.
-func (c *Client) endpoint() (string, error) {
+// ErrUnsupportedAuth reports a provider configuration these fields cannot
+// work with. Every field requires the confluence:atlassian-external scope,
+// which only an unscoped API token carries: a service account token was
+// refused for lacking it, and the scoped API token creation screen does not
+// offer it. Measured on 2026-12-07 and 2026-12-08.
+var ErrUnsupportedAuth = errors.New("the Confluence GraphQL types require basic_auth with an unscoped API token; " +
+	"service_account and basic_auth.scoped_api_token cannot be granted the confluence:atlassian-external scope these fields require")
+
+// checkSupported refuses the modes that authenticate only at
+// api.atlassian.com: they cannot carry the scope these fields need, and fields
+// without a cloudId argument cannot be routed there at all. CloudID and
+// endpoint both call it, so nothing, not even cloud id discovery, is sent
+// under those modes.
+func (c *Client) checkSupported() error {
 	if c.base.UsesGateway() {
-		return strings.TrimRight(c.base.GatewayURL(), "/") + "/graphql", nil
+		return ErrUnsupportedAuth
+	}
+	return nil
+}
+
+// endpoint is the site's gateway path, where an unscoped API token
+// authenticates.
+func (c *Client) endpoint() (string, error) {
+	if err := c.checkSupported(); err != nil {
+		return "", err
 	}
 	site := c.base.SiteURL()
 	if site == nil {
