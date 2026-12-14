@@ -1211,7 +1211,7 @@ type ClientInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -1225,7 +1225,7 @@ type ClientInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -1239,7 +1239,7 @@ type ClientInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Corresponds with DELETE /space-roles/{id} (the `DeleteSpaceRole` operationId).
 	DeleteSpaceRole(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1263,7 +1263,7 @@ type ClientInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -1277,7 +1277,7 @@ type ClientInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -1574,7 +1574,7 @@ func (c *Client) GetAvailableSpaceRoles(ctx context.Context, params *GetAvailabl
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes any type of body and a specified content type.
 //
@@ -1598,7 +1598,7 @@ func (c *Client) CreateSpaceRoleWithBody(ctx context.Context, contentType string
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -1622,7 +1622,7 @@ func (c *Client) CreateSpaceRole(ctx context.Context, body CreateSpaceRoleJSONRe
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Corresponds with DELETE /space-roles/{id} (the `DeleteSpaceRole` operationId).
 func (c *Client) DeleteSpaceRole(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -1666,7 +1666,7 @@ func (c *Client) GetSpaceRolesById(ctx context.Context, id string, reqEditors ..
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes any type of body and a specified content type.
 //
@@ -1690,7 +1690,7 @@ func (c *Client) UpdateSpaceRoleWithBody(ctx context.Context, id string, content
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -3493,7 +3493,7 @@ type ClientWithResponsesInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -3507,7 +3507,7 @@ type ClientWithResponsesInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -3521,7 +3521,7 @@ type ClientWithResponsesInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -3549,7 +3549,7 @@ type ClientWithResponsesInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -3563,7 +3563,7 @@ type ClientWithResponsesInterface interface {
 	// Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 	//
 	// **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-	// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+	// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -4981,7 +4981,7 @@ func (c *ClientWithResponses) GetAvailableSpaceRolesWithResponse(ctx context.Con
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -5001,7 +5001,7 @@ func (c *ClientWithResponses) CreateSpaceRoleWithBodyWithResponse(ctx context.Co
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -5021,7 +5021,7 @@ func (c *ClientWithResponses) CreateSpaceRoleWithResponse(ctx context.Context, b
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -5061,7 +5061,7 @@ func (c *ClientWithResponses) GetSpaceRolesByIdWithResponse(ctx context.Context,
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -5081,7 +5081,7 @@ func (c *ClientWithResponses) UpdateSpaceRoleWithBodyWithResponse(ctx context.Co
 // Available on tenants with [Role-Based Access Control](https://support.atlassian.com/confluence-cloud/docs/manage-user-roles/).
 //
 // **[Permissions](https://confluence.atlassian.com/x/_AozKw) required**:
-// User must be an organization or site admin. Connect and Forge app users are not authorized to access this resource.
+// User must be an organization or site admin. Service accounts, Connect app users, and Forge app users are not authorized to access this resource.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
