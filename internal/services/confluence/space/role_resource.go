@@ -33,6 +33,15 @@ import (
 // API would now take.
 const spaceRoleNameMaxCharacters = 25
 
+// spaceRoleDescriptionMaxCharacters is the longest description Confluence
+// accepts. Like the name limit, it is absent from the specification. The admin
+// UI states a maximum of 100 characters, observed on 2026-12-29. On the same
+// day updateSpaceRole rejected a 101-character description with "Role
+// description exceeds maximum length". An 80-character Japanese description,
+// well over 100 bytes, had been accepted, so the bound counts characters
+// rather than bytes. Exactly 100 characters was not tried against the API.
+const spaceRoleDescriptionMaxCharacters = 100
+
 var _ resource.Resource = &spaceRoleResource{}
 var _ resource.ResourceWithIdentity = &spaceRoleResource{}
 var _ resource.ResourceWithImportState = &spaceRoleResource{}
@@ -85,9 +94,12 @@ func (r *spaceRoleResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				},
 			},
 			"description": schema.StringAttribute{
-				Description: "Description of the space role.",
+				Description: "Description of the space role. Confluence accepts at most 100 characters.",
 				Required:    true,
-				Validators:  []validator.String{validation.NonBlank},
+				Validators: []validator.String{
+					validation.NonBlank,
+					stringvalidator.UTF8LengthAtMost(spaceRoleDescriptionMaxCharacters),
+				},
 			},
 			"space_permissions": schema.SetAttribute{
 				Description: "IDs of the space permissions included in the role, such as `read/space`.",
