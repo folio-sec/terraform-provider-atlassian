@@ -392,6 +392,45 @@ func TestSpaceRoleSchemaNameValidators(t *testing.T) {
 	}
 }
 
+// TestSpaceRoleSchemaDescriptionValidators runs the validators the schema
+// actually carries, so removing one from the attribute fails the test.
+func TestSpaceRoleSchemaDescriptionValidators(t *testing.T) {
+	t.Parallel()
+	response := &resource.SchemaResponse{}
+	(&spaceRoleResource{}).Schema(context.Background(), resource.SchemaRequest{}, response)
+	attribute, ok := response.Schema.Attributes["description"].(schema.StringAttribute)
+	if !ok {
+		t.Fatalf("description attribute type = %T, want schema.StringAttribute", response.Schema.Attributes["description"])
+	}
+
+	for _, testCase := range []struct {
+		name      string
+		value     string
+		wantError bool
+	}{
+		{name: "the maximum", value: strings.Repeat("a", spaceRoleDescriptionMaxCharacters)},
+		{name: "the maximum in multibyte characters", value: strings.Repeat("テ", spaceRoleDescriptionMaxCharacters)},
+		{name: "one character too many", value: strings.Repeat("a", spaceRoleDescriptionMaxCharacters+1), wantError: true},
+		{name: "whitespace only", value: "   ", wantError: true},
+		{name: "empty", value: "", wantError: true},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			var diagnostics diag.Diagnostics
+			for _, descriptionValidator := range attribute.Validators {
+				result := &validator.StringResponse{}
+				descriptionValidator.ValidateString(context.Background(), validator.StringRequest{
+					Path: path.Root("description"), ConfigValue: types.StringValue(testCase.value),
+				}, result)
+				diagnostics.Append(result.Diagnostics...)
+			}
+			if diagnostics.HasError() != testCase.wantError {
+				t.Fatalf("validators rejected = %t, want %t (%v)", diagnostics.HasError(), testCase.wantError, diagnostics)
+			}
+		})
+	}
+}
+
 // TestGetSpaceRoleByIDReportsAnIncompleteBody pins the sentinel the resource
 // layer matches on. A 200 whose body omits spacePermissions is one of the
 // shapes a deleted role could take, and Read corroborates it against the
